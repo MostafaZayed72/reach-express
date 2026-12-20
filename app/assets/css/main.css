@@ -1,0 +1,75 @@
+@import "tailwindcss";
+@import "aos/dist/aos.css";
+
+@import "@fontsource/ibm-plex-sans-arabic/300.css";
+@import "@fontsource/ibm-plex-sans-arabic/400.css";
+@import "@fontsource/ibm-plex-sans-arabic/500.css";
+@import "@fontsource/ibm-plex-sans-arabic/600.css";
+@import "@fontsource/ibm-plex-sans-arabic/700.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-navy-900: #082454;
+  --color-navy-950: #041638;
+  --color-brand-blue: #0072ff;
+  --color-brand-cyan: #0095ff;
+  --color-brand-orange: #ff6b00;
+  --color-brand-amber: #ff8c00;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased transition-colors duration-300 selection:bg-orange-500/25 selection:text-orange-900 dark:bg-navy-950 dark:text-slate-100 dark:selection:text-orange-200;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-slate-100 dark:bg-navy-950;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-slate-300 hover:bg-orange-500/80 dark:bg-slate-700 dark:hover:bg-orange-400/80;
+  }
+}
+
+/* Dual-direction infinite marquee for customer testimonials */
+@keyframes marquee-rtl {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes marquee-ltr {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.animate-marquee-rtl {
+  animation: marquee-rtl 42s linear infinite;
+}
+
+.animate-marquee-ltr {
+  animation: marquee-ltr 46s linear infinite;
+}
+
+.marquee-container:hover .animate-marquee-rtl,
+.marquee-container:hover .animate-marquee-ltr {
+  animation-play-state: paused;
+}
