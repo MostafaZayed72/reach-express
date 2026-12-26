@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { EGYPT_GOVERNORATES, SERVICE_TYPES, SHIPMENT_STATUS_META, type ServiceType, type ShipmentStatus } from '~/data/shipping'
 import { useAuth } from '~/composables/useAuth'
+import type { PeriodOption } from '~/components/DateRangeFilter.vue'
 
 useSeoMeta({
   title: 'شحنات التاجر وطباعة البوالص | Reach Express ريتش إكسبريس',
@@ -8,6 +9,9 @@ useSeoMeta({
 
 const { user, fetchMe } = useAuth()
 const shipments = ref<any[]>([])
+const period = ref<PeriodOption>('all')
+const fromDate = ref('2026-12-01')
+const toDate = ref('2026-12-31')
 const currentPage = ref(1)
 const pageSize = ref(10)
 const showCreateModal = ref(false)
@@ -32,9 +36,19 @@ const form = reactive({
 })
 
 async function loadShipments() {
-  const res = await $fetch<{ shipments: any[] }>('/api/shipments')
+  const params: Record<string, string> = { period: period.value }
+  if (period.value === 'custom') {
+    params.from = fromDate.value
+    params.to = toDate.value
+  }
+  const res = await $fetch<{ shipments: any[] }>('/api/shipments', { params })
   shipments.value = res.shipments || []
+  currentPage.value = 1
 }
+
+watch([period, fromDate, toDate], () => {
+  if (user.value) loadShipments()
+})
 
 onMounted(async () => {
   await fetchMe()
@@ -113,8 +127,14 @@ function getGovName(id: string) {
       {{ toast }}
     </div>
 
-      <!-- Shipments Table -->
-      <div class="mt-8 overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-navy-900/70">
+    <DateRangeFilter
+      v-model:period="period"
+      v-model:from-date="fromDate"
+      v-model:to-date="toDate"
+    />
+
+    <!-- Shipments Table -->
+    <div class="mt-6 overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-navy-900/70">
         <table class="w-full min-w-[920px] text-right text-sm">
           <thead class="border-b border-slate-100 bg-slate-50/80 text-xs font-bold text-slate-600 dark:border-slate-800 dark:bg-navy-950/60 dark:text-slate-300">
             <tr>

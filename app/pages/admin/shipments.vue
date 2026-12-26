@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { EGYPT_GOVERNORATES, SHIPMENT_STATUS_META, type ShipmentStatus } from '~/data/shipping'
 import { useAuth } from '~/composables/useAuth'
+import type { PeriodOption } from '~/components/DateRangeFilter.vue'
 
 useSeoMeta({
   title: 'إدارة الشحنات والمندوبين | لوحة الأدمن',
@@ -10,6 +11,9 @@ const { user, fetchMe } = useAuth()
 const shipments = ref<any[]>([])
 const search = ref('')
 const statusFilter = ref('all')
+const period = ref<PeriodOption>('all')
+const fromDate = ref('2026-12-01')
+const toDate = ref('2026-12-31')
 const currentPage = ref(1)
 const pageSize = ref(10)
 const waybillShipment = ref<any | null>(null)
@@ -34,9 +38,19 @@ const allStatuses: ShipmentStatus[] = [
 ]
 
 async function loadShipments() {
-  const res = await $fetch<{ shipments: any[] }>('/api/shipments')
+  const params: Record<string, string> = { period: period.value }
+  if (period.value === 'custom') {
+    params.from = fromDate.value
+    params.to = toDate.value
+  }
+  const res = await $fetch<{ shipments: any[] }>('/api/shipments', { params })
   shipments.value = res.shipments || []
+  currentPage.value = 1
 }
+
+watch([period, fromDate, toDate], () => {
+  if (user.value) loadShipments()
+})
 
 onMounted(async () => {
   await fetchMe()
@@ -119,20 +133,27 @@ function getGovName(id: string) {
     </div>
 
     <!-- Controls -->
-    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-navy-900/70">
-      <input
-        v-model="search"
-        type="text"
-        placeholder="ابحث برقم التتبع، التاجر، أو المستلم..."
-        class="min-w-[240px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold dark:border-slate-700 dark:bg-navy-950 dark:text-white"
+    <div class="space-y-3">
+      <DateRangeFilter
+        v-model:period="period"
+        v-model:from-date="fromDate"
+        v-model:to-date="toDate"
       />
-      <select
-        v-model="statusFilter"
-        class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-bold dark:border-slate-700 dark:bg-navy-950 dark:text-white"
-      >
-        <option value="all">جميع الحالات</option>
-        <option v-for="st in allStatuses" :key="st" :value="st">{{ SHIPMENT_STATUS_META[st].label }}</option>
-      </select>
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-navy-900/70">
+        <input
+          v-model="search"
+          type="text"
+          placeholder="ابحث برقم التتبع، التاجر، أو المستلم..."
+          class="min-w-[240px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold dark:border-slate-700 dark:bg-navy-950 dark:text-white"
+        />
+        <select
+          v-model="statusFilter"
+          class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-bold dark:border-slate-700 dark:bg-navy-950 dark:text-white"
+        >
+          <option value="all">جميع الحالات</option>
+          <option v-for="st in allStatuses" :key="st" :value="st">{{ SHIPMENT_STATUS_META[st].label }}</option>
+        </select>
+      </div>
     </div>
 
     <!-- Table -->

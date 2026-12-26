@@ -24,8 +24,18 @@ export default defineEventHandler(async (event) => {
 
     let merchantBalance = 0
     if (user.role === 'merchant') {
-      const { data: prof } = await supabase.from('profiles').select('balance').eq('id', user.id).single()
-      merchantBalance = Number(prof?.balance || 0)
+      const { data: delivShips } = await supabase
+        .from('shipments')
+        .select('cod_amount, shipping_fee, settlement_status')
+        .eq('merchant_id', user.id)
+        .eq('status', 'delivered')
+
+      const pendingFromShips = (delivShips || [])
+        .filter((s) => s.settlement_status !== 'settled')
+        .reduce((sum, s) => sum + Math.max(0, Number(s.cod_amount || 0) - Number(s.shipping_fee || 0)), 0)
+
+      const totalPack = (deductions || []).reduce((sum, d: any) => sum + Number(d.total_cost || 0), 0)
+      merchantBalance = pendingFromShips - totalPack
     }
 
     return {

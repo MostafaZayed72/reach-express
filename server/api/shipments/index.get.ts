@@ -11,13 +11,25 @@ function getDateBounds(period?: string, from?: string, to?: string): { start: st
   if (period === 'day') {
     return { start: todayStr, end: todayStr }
   }
+  if (period === 'yesterday') {
+    const d = new Date(now)
+    d.setDate(now.getDate() - 1)
+    const yStr = fmt(d)
+    return { start: yStr, end: yStr }
+  }
   if (period === 'week') {
     const startDt = new Date(now)
     startDt.setDate(now.getDate() - 7)
     return { start: fmt(startDt), end: todayStr }
   }
   if (period === 'month') {
-    const startDt = new Date(now.getFullYear(), now.getMonth(), 1)
+    const startDt = new Date(now)
+    startDt.setDate(now.getDate() - 30)
+    return { start: fmt(startDt), end: todayStr }
+  }
+  if (period === 'year') {
+    const startDt = new Date(now)
+    startDt.setFullYear(now.getFullYear() - 1)
     return { start: fmt(startDt), end: todayStr }
   }
   if (period === 'custom' && (from || to)) {

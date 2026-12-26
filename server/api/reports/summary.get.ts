@@ -1,7 +1,7 @@
 import { requireAuth } from '../../utils/auth'
 import { getMemoryDb } from '../../utils/store'
 import { getSupabaseAdmin } from '../../utils/supabase'
-import { SHIPMENT_STATUS_META, type ShipmentStatus } from '~/data/shipping'
+import { EGYPT_GOVERNORATES, SHIPMENT_STATUS_META, type ShipmentStatus } from '~/data/shipping'
 
 function resolveDateRange(period: string, from: string, to: string) {
   const now = new Date()
@@ -10,13 +10,25 @@ function resolveDateRange(period: string, from: string, to: string) {
   const todayStr = fmt(now)
 
   if (period === 'day') return { start: todayStr, end: todayStr }
+  if (period === 'yesterday') {
+    const d = new Date(now)
+    d.setDate(now.getDate() - 1)
+    const yStr = fmt(d)
+    return { start: yStr, end: yStr }
+  }
   if (period === 'week') {
     const d = new Date(now)
     d.setDate(now.getDate() - 7)
     return { start: fmt(d), end: todayStr }
   }
   if (period === 'month') {
-    const d = new Date(now.getFullYear(), now.getMonth(), 1)
+    const d = new Date(now)
+    d.setDate(now.getDate() - 30)
+    return { start: fmt(d), end: todayStr }
+  }
+  if (period === 'year') {
+    const d = new Date(now)
+    d.setFullYear(now.getFullYear() - 1)
     return { start: fmt(d), end: todayStr }
   }
   if (period === 'custom' && (from || to)) {
@@ -44,9 +56,10 @@ export default defineEventHandler(async (event) => {
     isExternalAgent: boolean
     settlementStatus: string
     pickupDate: string
+    toGovId: string
+    senderName: string
   }> = []
   let packagingCost = 0
-  let merchantBalance = 0
 
   if (supabase) {
     let q = supabase.from('shipments').select('*')
@@ -63,18 +76,21 @@ export default defineEventHandler(async (event) => {
       isExternalAgent: Boolean(s.is_external_agent),
       settlementStatus: String(s.settlement_status || 'pending'),
       pickupDate: String(s.pickup_date),
+      toGovId: String(s.to_gov_id || 'alexandria'),
+      senderName: String(s.sender_name || ''),
     }))
 
     let dq = supabase.from('packaging_deductions').select('total_cost, created_at')
     if (user.role === 'merchant') dq = dq.eq('merchant_id', user.id)
     else if (merchantFilter) dq = dq.eq('merchant_id', merchantFilter)
     const { data: deds } = await dq
-    packagingCost = (deds || []).reduce((sum, d) => sum + Number(d.total_cost || 0), 0)
-
-    if (user.role === 'merchant') {
-      const { data: prof } = await supabase.from('profiles').select('balance').eq('id', user.id).single()
-      merchantBalance = Number(prof?.balance || 0)
-    }
+    const filteredDeds = bounds
+      ? (deds || []).filter((d) => {
+          const dt = String(d.created_at).slice(0, 10)
+          return dt >= bounds.start && dt <= bounds.end
+        })
+      : deds || []
+    packagingCost = filteredDeds.reduce((sum, d) => sum + Number(d.total_cost || 0), 0)
   } else {
     const db = getMemoryDb()
     let list = [...db.shipments]
@@ -90,6 +106,8 @@ export default defineEventHandler(async (event) => {
       isExternalAgent: s.isExternalAgent,
       settlementStatus: s.settlementStatus,
       pickupDate: s.pickupDate,
+      toGovId: s.toGovId,
+      senderName: s.senderName,
     }))
 
     let deds = [...db.deductions]
@@ -102,10 +120,6 @@ export default defineEventHandler(async (event) => {
       })
     }
     packagingCost = deds.reduce((sum, d) => sum + d.totalCost, 0)
-
-    if (user.role === 'merchant') {
-      merchantBalance = db.users.find((u) => u.id === user.id)?.balance || 0
-    }
   }
 
   const totalShipments = rows.length
@@ -114,17 +128,46 @@ export default defineEventHandler(async (event) => {
   const activeRows = rows.filter((r) => r.status !== 'delivered' && r.status !== 'returned')
 
   const totalCod = deliveredRows.reduce((s, r) => s + r.codAmount, 0)
+  const expectedCodActive = activeRows.reduce((s, r) => s + r.codAmount, 0)
+  const deliveredShippingFee = deliveredRows.reduce((s, r) => s + r.shippingFee, 0)
   const totalShippingFee = rows.filter((r) => r.status !== 'returned').reduce((s, r) => s + r.shippingFee, 0)
   const totalAgentCost = rows.filter((r) => r.status !== 'returned' && r.isExternalAgent).reduce((s, r) => s + r.agentCost, 0)
 
-  const merchantNetProfit = Math.max(0, totalCod - totalShippingFee - packagingCost)
+  // Real shipment-linked merchant balance:
+  // Earned from delivered shipments (COD - shippingFee) minus settled payouts minus packaging deductions
+  const settledFromShipments = deliveredRows
+    .filter((r) => r.settlementStatus === 'settled')
+    .reduce((s, r) => s + Math.max(0, r.codAmount - r.shippingFee), 0)
+  const pendingFromShipments = deliveredRows
+    .filter((r) => r.settlementStatus !== 'settled')
+    .reduce((s, r) => s + Math.max(0, r.codAmount - r.shippingFee), 0)
+
+  const merchantNetProfit = Math.max(0, totalCod - deliveredShippingFee - packagingCost)
+  const merchantBalance = pendingFromShipments - packagingCost
   const companyNetProfit = totalShippingFee - totalAgentCost
+
+  const closedCount = deliveredRows.length + returnedRows.length
+  const deliveryRate = closedCount > 0 ? Math.round((deliveredRows.length / closedCount) * 100) : 0
+  const returnRate = closedCount > 0 ? Math.round((returnedRows.length / closedCount) * 100) : 0
 
   const statusBreakdown = (Object.keys(SHIPMENT_STATUS_META) as ShipmentStatus[]).map((st) => ({
     status: st,
     label: SHIPMENT_STATUS_META[st].label,
     count: rows.filter((r) => r.status === st).length,
   }))
+
+  // Top governorates breakdown
+  const govMap = new Map<string, { govId: string; name: string; count: number; cod: number }>()
+  for (const r of rows) {
+    const govName = EGYPT_GOVERNORATES.find((g) => g.id === r.toGovId)?.name || r.toGovId
+    const entry = govMap.get(r.toGovId) || { govId: r.toGovId, name: govName, count: 0, cod: 0 }
+    entry.count += 1
+    entry.cod += r.codAmount
+    govMap.set(r.toGovId, entry)
+  }
+  const topGovernorates = Array.from(govMap.values())
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6)
 
   return {
     period,
@@ -133,13 +176,20 @@ export default defineEventHandler(async (event) => {
     deliveredCount: deliveredRows.length,
     returnedCount: returnedRows.length,
     activeCount: activeRows.length,
+    deliveryRate,
+    returnRate,
     totalCod,
+    expectedCodActive,
+    deliveredShippingFee,
     totalShippingFee,
     totalAgentCost,
     packagingCost,
+    settledFromShipments,
+    pendingFromShipments,
     merchantNetProfit,
-    companyNetProfit,
     merchantBalance,
+    companyNetProfit,
     statusBreakdown,
+    topGovernorates,
   }
 })
