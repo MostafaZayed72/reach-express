@@ -10,10 +10,25 @@ export function useGlobalLoader() {
     activeCount.value = Math.max(0, activeCount.value - 1)
   }
 
+  async function track<T>(promise: Promise<T>, minMs = 220): Promise<T> {
+    start()
+    const startedAt = Date.now()
+    try {
+      return await promise
+    } finally {
+      const elapsed = Date.now() - startedAt
+      if (elapsed < minMs) {
+        await new Promise((r) => setTimeout(r, minMs - elapsed))
+      }
+      stop()
+    }
+  }
+
   return {
     activeCount,
     isLoading,
     start,
     stop,
+    track,
   }
 }

@@ -8,22 +8,18 @@ export default defineNuxtPlugin((nuxtApp) => {
   })
 
   nuxtApp.hook('page:finish', () => {
-    loader.stop()
+    setTimeout(() => loader.stop(), 180)
   })
 
-  // Wrap global $fetch so every background API request triggers the circular logo loader
-  const originalFetch = globalThis.$fetch
-  if (originalFetch) {
-    const wrapped = (async (request: any, options?: any) => {
-      loader.start()
-      try {
-        return await originalFetch(request, options)
-      } finally {
-        loader.stop()
+  // Intercept all /api/ requests at window.fetch level (covers $fetch, useFetch, and native fetch)
+  if (import.meta.client && typeof window.fetch === 'function') {
+    const nativeFetch = window.fetch.bind(window)
+    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+      if (url.includes('/api/')) {
+        return loader.track(nativeFetch(input, init), 220)
       }
-    }) as typeof globalThis.$fetch
-
-    Object.assign(wrapped, originalFetch)
-    globalThis.$fetch = wrapped
+      return nativeFetch(input, init)
+    }
   }
 })
