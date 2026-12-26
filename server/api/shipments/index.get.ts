@@ -26,6 +26,57 @@ function getDateBounds(period?: string, from?: string, to?: string): { start: st
   return null
 }
 
+function normalizeRow(s: Record<string, any>) {
+  const events = Array.isArray(s.shipment_events) ? s.shipment_events : []
+  const followUps = Array.isArray(s.shipment_follow_ups) ? s.shipment_follow_ups : []
+  return {
+    id: s.id,
+    trackingNumber: s.tracking_number,
+    externalWaybill: s.external_waybill,
+    merchantId: s.merchant_id,
+    senderName: s.sender_name,
+    senderPhone: s.sender_phone,
+    recipientName: s.recipient_name,
+    recipientPhone: s.recipient_phone,
+    fromGovId: s.from_gov_id,
+    toGovId: s.to_gov_id,
+    address: s.address,
+    packageDescription: s.package_description,
+    weightKg: Number(s.weight_kg || 1),
+    serviceType: s.service_type,
+    codAmount: Number(s.cod_amount || 0),
+    shippingFee: Number(s.shipping_fee || 0),
+    agentCost: Number(s.agent_cost || 0),
+    isExternalAgent: Boolean(s.is_external_agent),
+    settlementStatus: s.settlement_status || 'pending',
+    status: s.status,
+    statusNote: s.status_note || '',
+    courierName: s.courier_name || '',
+    courierPhone: s.courier_phone || '',
+    pickupDate: String(s.pickup_date || ''),
+    expectedDeliveryDate: String(s.expected_delivery_date || ''),
+    pickupSlot: s.pickup_slot || 'صباحي (9 ص - 1 م)',
+    isPacked: Boolean(s.is_packed),
+    packedAt: s.packed_at,
+    packedBy: s.packed_by,
+    scanCount: Number(s.scan_count || 0),
+    createdAt: String(s.created_at || '').slice(0, 16).replace('T', ' '),
+    history: events.map((ev: any) => ({
+      status: ev.status,
+      title: ev.title,
+      location: ev.location,
+      note: ev.note,
+      timestamp: String(ev.created_at || '').slice(0, 16).replace('T', ' '),
+    })),
+    followUps: followUps.map((f: any) => ({
+      id: f.id,
+      note: f.note,
+      by: f.created_by,
+      timestamp: String(f.created_at || '').slice(0, 16).replace('T', ' '),
+    })),
+  }
+}
+
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
   const tracking = String(query.tracking || '').trim().toUpperCase()
@@ -44,7 +95,7 @@ export default defineEventHandler(async (event) => {
         .select('*, shipment_events(*)')
         .eq('tracking_number', tracking)
         .single()
-      return { shipment: s || null }
+      return { shipment: s ? normalizeRow(s) : null }
     }
     const db = getMemoryDb()
     const found = db.shipments.find((s) => s.trackingNumber.toUpperCase() === tracking)
@@ -67,7 +118,7 @@ export default defineEventHandler(async (event) => {
     }
     const { data, error } = await q
     if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-    return { shipments: data || [] }
+    return { shipments: (data || []).map(normalizeRow) }
   }
 
   const db = getMemoryDb()
