@@ -8,6 +8,13 @@ useSeoMeta({
 const { user, fetchMe } = useAuth()
 const deductions = ref<any[]>([])
 const merchantBalance = ref(0)
+const currentPage = ref(1)
+const pageSize = ref(10)
+
+const paginatedDeductions = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return deductions.value.slice(start, start + pageSize.value)
+})
 
 onMounted(async () => {
   await fetchMe()
@@ -51,7 +58,7 @@ const totalPackagingDeducted = computed(() =>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            <tr v-for="d in deductions" :key="d.id">
+            <tr v-for="d in paginatedDeductions" :key="d.id">
               <td class="px-5 py-3.5 font-bold text-slate-900 dark:text-white">{{ d.materialName }}</td>
               <td class="px-5 py-3.5">{{ d.quantity }}</td>
               <td class="px-5 py-3.5">{{ d.unitPrice }} ج.م</td>
@@ -66,6 +73,11 @@ const totalPackagingDeducted = computed(() =>
             </tr>
           </tbody>
         </table>
+        <PaginationBar
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
+          :total-items="deductions.length"
+        />
       </div>
   </DashboardShell>
 </template>

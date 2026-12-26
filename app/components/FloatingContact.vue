@@ -1,9 +1,20 @@
 <script setup lang="ts">
 import { businessInfo } from '~/data/business'
+import { useAuth } from '~/composables/useAuth'
+
+const { user } = useAuth()
+const route = useRoute()
+
+const isHidden = computed(
+  () =>
+    Boolean(user.value) ||
+    route.path.startsWith('/admin') ||
+    route.path.startsWith('/merchant')
+)
 </script>
 
 <template>
-  <div class="fixed right-5 bottom-6 z-40 flex flex-col gap-3">
+  <div v-if="!isHidden" class="fixed right-5 bottom-6 z-40 flex flex-col gap-3">
     <a
       :href="businessInfo.phones[0].whatsapp"
       target="_blank"

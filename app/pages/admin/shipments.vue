@@ -10,6 +10,8 @@ const { user, fetchMe } = useAuth()
 const shipments = ref<any[]>([])
 const search = ref('')
 const statusFilter = ref('all')
+const currentPage = ref(1)
+const pageSize = ref(10)
 const waybillShipment = ref<any | null>(null)
 const editTarget = ref<any | null>(null)
 const toast = ref('')
@@ -52,6 +54,15 @@ const filtered = computed(() => {
     const sn = String(s.senderName || s.sender_name || '').toLowerCase()
     return okStatus && (tn.includes(q) || rn.includes(q) || sn.includes(q))
   })
+})
+
+watch([search, statusFilter], () => {
+  currentPage.value = 1
+})
+
+const paginatedShipments = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return filtered.value.slice(start, start + pageSize.value)
 })
 
 function openEditModal(s: any) {
@@ -138,7 +149,7 @@ function getGovName(id: string) {
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-          <tr v-for="s in filtered" :key="s.id" class="hover:bg-slate-50/70 dark:hover:bg-navy-950/40">
+          <tr v-for="s in paginatedShipments" :key="s.id" class="hover:bg-slate-50/70 dark:hover:bg-navy-950/40">
             <td class="px-5 py-4">
               <div dir="ltr" class="text-right font-mono text-base font-extrabold text-blue-600 dark:text-blue-400">
                 {{ s.trackingNumber || s.tracking_number }}
@@ -196,6 +207,11 @@ function getGovName(id: string) {
           </tr>
         </tbody>
       </table>
+      <PaginationBar
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :total-items="filtered.length"
+      />
     </div>
 
       <!-- Update Status + Note + Courier Modal -->

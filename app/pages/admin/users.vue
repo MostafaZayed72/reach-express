@@ -7,7 +7,14 @@ useSeoMeta({
 
 const { user, fetchMe } = useAuth()
 const users = ref<any[]>([])
+const currentPage = ref(1)
+const pageSize = ref(10)
 const showModal = ref(false)
+
+const paginatedUsers = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return users.value.slice(start, start + pageSize.value)
+})
 const toast = ref('')
 
 const form = reactive({
@@ -93,7 +100,7 @@ async function changeRole(u: any, event: Event) {
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-          <tr v-for="u in users" :key="u.id">
+          <tr v-for="u in paginatedUsers" :key="u.id">
             <td class="px-5 py-4">
               <div class="text-base font-bold text-slate-900 dark:text-white">{{ u.fullName }}</div>
               <div class="text-xs font-semibold text-slate-600 dark:text-slate-300">{{ u.companyName }}</div>
@@ -129,6 +136,11 @@ async function changeRole(u: any, event: Event) {
           </tr>
         </tbody>
       </table>
+      <PaginationBar
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :total-items="users.length"
+      />
     </div>
 
       <!-- Add User Modal -->

@@ -31,6 +31,14 @@ const scanStats = ref<{
   duplicatesCaught: 0,
 })
 
+const currentPage = ref(1)
+const pageSize = ref(10)
+
+const paginatedLogs = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return scanStats.value.logs.slice(start, start + pageSize.value)
+})
+
 function playBeep(success: boolean) {
   if (!import.meta.client) return
   try {
@@ -201,7 +209,7 @@ async function handleScan(codeOverride?: string) {
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            <tr v-for="log in scanStats.logs" :key="log.id">
+            <tr v-for="log in paginatedLogs" :key="log.id">
               <td dir="ltr" class="px-5 py-3.5 text-right font-mono font-bold text-blue-600 dark:text-blue-400">
                 {{ log.trackingNumber }}
               </td>
@@ -227,6 +235,11 @@ async function handleScan(codeOverride?: string) {
             </tr>
           </tbody>
         </table>
+        <PaginationBar
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
+          :total-items="scanStats.logs.length"
+        />
       </div>
   </DashboardShell>
 </template>

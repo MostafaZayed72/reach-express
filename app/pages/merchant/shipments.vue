@@ -8,7 +8,14 @@ useSeoMeta({
 
 const { user, fetchMe } = useAuth()
 const shipments = ref<any[]>([])
+const currentPage = ref(1)
+const pageSize = ref(10)
 const showCreateModal = ref(false)
+
+const paginatedShipments = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return shipments.value.slice(start, start + pageSize.value)
+})
 const waybillShipment = ref<any | null>(null)
 const toast = ref('')
 
@@ -120,7 +127,7 @@ function getGovName(id: string) {
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            <tr v-for="s in shipments" :key="s.id" class="hover:bg-slate-50/70 dark:hover:bg-navy-950/40">
+            <tr v-for="s in paginatedShipments" :key="s.id" class="hover:bg-slate-50/70 dark:hover:bg-navy-950/40">
               <td class="px-5 py-4">
                 <span dir="ltr" class="font-mono font-extrabold text-blue-600 dark:text-blue-400">
                   {{ s.trackingNumber || s.tracking_number }}
@@ -167,6 +174,11 @@ function getGovName(id: string) {
             </tr>
           </tbody>
         </table>
+        <PaginationBar
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
+          :total-items="shipments.length"
+        />
       </div>
 
       <!-- Create Single Modal -->

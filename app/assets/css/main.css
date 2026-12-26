@@ -29,6 +29,14 @@
     @apply bg-slate-50 text-slate-900 antialiased transition-colors duration-300 selection:bg-orange-500/25 selection:text-orange-900 dark:bg-navy-950 dark:text-slate-100 dark:selection:text-orange-200;
   }
 
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href],
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
   ::-webkit-scrollbar {
     width: 8px;
   }
