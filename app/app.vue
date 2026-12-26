@@ -1,6 +1,7 @@
 <template>
   <div class="min-h-screen flex flex-col">
     <NuxtRouteAnnouncer />
+    <GlobalLoader />
     <ScrollProgressBar />
     <SiteHeader />
 

@@ -70,9 +70,9 @@ watch([period, fromDate, toDate], () => {
         <div class="mt-1 text-xs font-bold text-slate-500 dark:text-slate-400">بعد خصم الشحن والتغليف</div>
       </div>
       <div class="rounded-2xl border border-blue-500/30 bg-blue-500/10 p-5">
-        <div class="text-xs font-bold text-blue-800 dark:text-blue-200">الرصيد المتاح للتسوية</div>
+        <div class="text-xs font-bold text-blue-800 dark:text-blue-200">الرصيد الكلي المتاح</div>
         <div class="mt-2 text-2xl font-extrabold text-blue-700 dark:text-blue-300">{{ report.merchantBalance }} ج.م</div>
-        <div class="mt-1 text-xs font-bold text-blue-600 dark:text-blue-400">مربوط تلقائياً بالشحنات</div>
+        <div class="mt-1 text-xs font-bold text-blue-600 dark:text-blue-400">الشحنات + المحفظة - التغليف</div>
       </div>
     </div>
 

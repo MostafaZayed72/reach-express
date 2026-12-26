@@ -60,8 +60,15 @@ export default defineEventHandler(async (event) => {
     senderName: string
   }> = []
   let packagingCost = 0
+  let openingBalance = 0
 
   if (supabase) {
+    if (user.role === 'merchant' || merchantFilter) {
+      const targetId = user.role === 'merchant' ? user.id : merchantFilter
+      const { data: prof } = await supabase.from('profiles').select('balance').eq('id', targetId).single()
+      openingBalance = Number(prof?.balance || 0)
+    }
+
     let q = supabase.from('shipments').select('*')
     if (user.role === 'merchant') q = q.eq('merchant_id', user.id)
     else if (merchantFilter) q = q.eq('merchant_id', merchantFilter)
@@ -143,7 +150,7 @@ export default defineEventHandler(async (event) => {
     .reduce((s, r) => s + Math.max(0, r.codAmount - r.shippingFee), 0)
 
   const merchantNetProfit = Math.max(0, totalCod - deliveredShippingFee - packagingCost)
-  const merchantBalance = pendingFromShipments - packagingCost
+  const merchantBalance = openingBalance + pendingFromShipments - packagingCost
   const companyNetProfit = totalShippingFee - totalAgentCost
 
   const closedCount = deliveredRows.length + returnedRows.length
@@ -186,6 +193,7 @@ export default defineEventHandler(async (event) => {
     packagingCost,
     settledFromShipments,
     pendingFromShipments,
+    openingBalance,
     merchantNetProfit,
     merchantBalance,
     companyNetProfit,
