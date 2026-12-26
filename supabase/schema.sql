@@ -124,3 +124,9 @@ alter table public.shipments enable row level security;
 alter table public.shipment_events enable row level security;
 alter table public.shipment_scans enable row level security;
 alter table public.shipment_follow_ups enable row level security;
+
+-- Grant full privileges to service_role (required for sb_secret_ keys)
+grant usage on schema public to postgres, anon, authenticated, service_role;
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+grant all privileges on all routines in schema public to service_role;

@@ -16,7 +16,8 @@ export function getSupabaseAdmin(): SupabaseClient | null {
   if (cachedClient) return cachedClient
 
   const config = useRuntimeConfig()
-  cachedClient = createClient(config.supabaseUrl, config.supabaseServiceKey, {
+  const baseUrl = config.supabaseUrl.replace(/\/rest\/v1\/?$/, '')
+  cachedClient = createClient(baseUrl, config.supabaseServiceKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
