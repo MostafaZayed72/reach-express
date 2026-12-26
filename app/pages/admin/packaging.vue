@@ -55,13 +55,10 @@ async function deductFromMerchant() {
 </script>
 
 <template>
-  <div class="py-10 sm:py-16">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div v-if="toast" class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-2xl bg-navy-950 px-5 py-3 text-sm font-bold text-white shadow-2xl">
-        {{ toast }}
-      </div>
-
-      <AdminNav />
+  <DashboardShell mode="admin" title="قسم مواد التغليف والخصومات" subtitle="إضافة أسعار مواد التغليف وخصمها تلقائياً من رصيد التاجر">
+    <div v-if="toast" class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-2xl bg-navy-950 px-5 py-3 text-sm font-bold text-white shadow-2xl">
+      {{ toast }}
+    </div>
 
       <div class="grid gap-8 lg:grid-cols-12">
         <!-- Add Material (Admin) -->
@@ -119,6 +116,5 @@ async function deductFromMerchant() {
           </div>
         </div>
       </div>
-    </div>
-  </div>
+  </DashboardShell>
 </template>

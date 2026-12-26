@@ -66,74 +66,70 @@ async function changeRole(u: any, event: Event) {
 </script>
 
 <template>
-  <div class="py-10 sm:py-16">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div v-if="toast" class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-2xl bg-navy-950 px-5 py-3 text-sm font-bold text-white shadow-2xl">
-        {{ toast }}
-      </div>
+  <DashboardShell mode="admin" title="إدارة التجار والصلاحيات" subtitle="إنشاء حسابات التجار وتوزيع أدوار الموظفين (User Roles)">
+    <template #actions>
+      <button
+        type="button"
+        class="rounded-xl bg-gradient-to-l from-orange-500 to-amber-500 px-5 py-2.5 text-sm font-bold text-white shadow"
+        @click="showModal = true"
+      >
+        + إضافة حساب جديد
+      </button>
+    </template>
 
-      <AdminNav />
+    <div v-if="toast" class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-2xl bg-navy-950 px-5 py-3 text-sm font-bold text-white shadow-2xl">
+      {{ toast }}
+    </div>
 
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold text-slate-900 dark:text-white">حسابات التجار والموظفين (User Roles)</h2>
-        <button
-          type="button"
-          class="rounded-xl bg-gradient-to-l from-orange-500 to-amber-500 px-5 py-2.5 text-xs font-bold text-white shadow"
-          @click="showModal = true"
-        >
-          + إضافة حساب جديد
-        </button>
-      </div>
-
-      <div class="mt-6 overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-navy-900/70">
-        <table class="w-full min-w-[820px] text-right text-sm">
-          <thead class="border-b border-slate-100 bg-slate-50/80 text-xs font-bold text-slate-600 dark:border-slate-800 dark:bg-navy-950/60 dark:text-slate-300">
-            <tr>
-              <th class="px-5 py-4">الاسم / الشركة</th>
-              <th class="px-5 py-4">البريد والهاتف</th>
-              <th class="px-5 py-4">الدور (Role)</th>
-              <th class="px-5 py-4">الرصيد</th>
-              <th class="px-5 py-4">الحالة</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            <tr v-for="u in users" :key="u.id">
-              <td class="px-5 py-4">
-                <div class="font-bold text-slate-900 dark:text-white">{{ u.fullName }}</div>
-                <div class="text-xs text-slate-500 dark:text-slate-400">{{ u.companyName }}</div>
-              </td>
-              <td class="px-5 py-4 text-xs">
-                <div dir="ltr" class="text-right font-mono text-blue-600 dark:text-blue-400">{{ u.email }}</div>
-                <div dir="ltr" class="text-right font-mono text-slate-500">{{ u.phone }}</div>
-              </td>
-              <td class="px-5 py-4">
-                <select
-                  :value="u.role"
-                  class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold dark:border-slate-700 dark:bg-navy-950 dark:text-white"
-                  @change="changeRole(u, $event)"
-                >
-                  <option value="merchant">تاجر (Merchant)</option>
-                  <option value="staff">موظف تشغيل (Staff)</option>
-                  <option value="super_admin">أدمن رئيسي (Super Admin)</option>
-                </select>
-              </td>
-              <td class="px-5 py-4 font-bold text-emerald-600 dark:text-emerald-400">
-                {{ u.role === 'merchant' ? `${u.balance} ج.م` : '—' }}
-              </td>
-              <td class="px-5 py-4">
-                <button
-                  type="button"
-                  class="rounded-full px-3 py-1 text-xs font-bold"
-                  :class="u.isActive ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'"
-                  @click="toggleActive(u)"
-                >
-                  {{ u.isActive ? 'نشط ✓' : 'موقوف' }}
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+    <div class="overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-navy-900/70">
+      <table class="w-full min-w-[820px] text-right text-sm">
+        <thead class="border-b border-slate-200 bg-slate-50 text-sm font-extrabold text-slate-800 dark:border-slate-800 dark:bg-navy-950 dark:text-slate-100">
+          <tr>
+            <th class="px-5 py-4">الاسم / الشركة</th>
+            <th class="px-5 py-4">البريد والهاتف</th>
+            <th class="px-5 py-4">الدور (Role)</th>
+            <th class="px-5 py-4">الرصيد</th>
+            <th class="px-5 py-4">الحالة</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          <tr v-for="u in users" :key="u.id">
+            <td class="px-5 py-4">
+              <div class="text-base font-bold text-slate-900 dark:text-white">{{ u.fullName }}</div>
+              <div class="text-xs font-semibold text-slate-600 dark:text-slate-300">{{ u.companyName }}</div>
+            </td>
+            <td class="px-5 py-4 text-sm font-semibold">
+              <div dir="ltr" class="text-right font-mono font-bold text-blue-600 dark:text-blue-400">{{ u.email }}</div>
+              <div dir="ltr" class="text-right font-mono text-xs font-bold text-slate-600 dark:text-slate-300">{{ u.phone }}</div>
+            </td>
+            <td class="px-5 py-4">
+              <select
+                :value="u.role"
+                class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold dark:border-slate-700 dark:bg-navy-950 dark:text-white"
+                @change="changeRole(u, $event)"
+              >
+                <option value="merchant">تاجر (Merchant)</option>
+                <option value="staff">موظف تشغيل (Staff)</option>
+                <option value="super_admin">أدمن رئيسي (Super Admin)</option>
+              </select>
+            </td>
+            <td class="px-5 py-4 text-base font-extrabold text-emerald-600 dark:text-emerald-400">
+              {{ u.role === 'merchant' ? `${u.balance} ج.م` : '—' }}
+            </td>
+            <td class="px-5 py-4">
+              <button
+                type="button"
+                class="rounded-full px-3.5 py-1 text-xs font-extrabold"
+                :class="u.isActive ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'"
+                @click="toggleActive(u)"
+              >
+                {{ u.isActive ? 'نشط ✓' : 'موقوف' }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
       <!-- Add User Modal -->
       <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
@@ -164,6 +160,5 @@ async function changeRole(u: any, event: Event) {
           </form>
         </div>
       </div>
-    </div>
-  </div>
+  </DashboardShell>
 </template>

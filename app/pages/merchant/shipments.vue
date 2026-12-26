@@ -85,36 +85,26 @@ function getGovName(id: string) {
 </script>
 
 <template>
-  <div class="py-10 sm:py-16">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div v-if="toast" class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-2xl bg-navy-950 px-5 py-3 text-sm font-bold text-white shadow-2xl">
-        {{ toast }}
+  <DashboardShell mode="merchant" title="شحناتي وبوالص الـ QR Code" subtitle="متابعة حالة الشحنات، بيانات المندوب، وطباعة البوالص">
+    <template #actions>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <label class="cursor-pointer rounded-xl border border-blue-500/40 bg-blue-500/10 px-4 py-2.5 text-sm font-bold text-blue-700 hover:bg-blue-500/20 dark:text-blue-300">
+          <span>رفع شيت CSV</span>
+          <input type="file" accept=".csv" class="hidden" @change="handleCsvUpload" />
+        </label>
+        <button
+          type="button"
+          class="rounded-xl bg-gradient-to-l from-orange-500 to-amber-500 px-5 py-2.5 text-sm font-bold text-white shadow"
+          @click="showCreateModal = true"
+        >
+          + شحنة جديدة
+        </button>
       </div>
+    </template>
 
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <NuxtLink to="/merchant/dashboard" class="text-xs font-bold text-blue-600 hover:underline dark:text-blue-400">
-            ← العودة للوحة التاجر والتقارير
-          </NuxtLink>
-          <h1 class="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl dark:text-white">
-            شحناتي وبوالص الـ QR Code
-          </h1>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2.5">
-          <label class="cursor-pointer rounded-xl border border-blue-500/40 bg-blue-500/10 px-4 py-2.5 text-xs font-bold text-blue-700 hover:bg-blue-500/20 dark:text-blue-300">
-            <span>رفع شيت CSV</span>
-            <input type="file" accept=".csv" class="hidden" @change="handleCsvUpload" />
-          </label>
-          <button
-            type="button"
-            class="rounded-xl bg-gradient-to-l from-orange-500 to-amber-500 px-5 py-2.5 text-xs font-bold text-white shadow"
-            @click="showCreateModal = true"
-          >
-            + شحنة جديدة
-          </button>
-        </div>
-      </div>
+    <div v-if="toast" class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-2xl bg-navy-950 px-5 py-3 text-sm font-bold text-white shadow-2xl">
+      {{ toast }}
+    </div>
 
       <!-- Shipments Table -->
       <div class="mt-8 overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-navy-900/70">
@@ -210,6 +200,5 @@ function getGovName(id: string) {
 
       <!-- QR Waybill Modal -->
       <WaybillQrModal :shipment="waybillShipment" @close="waybillShipment = null" />
-    </div>
-  </div>
+  </DashboardShell>
 </template>

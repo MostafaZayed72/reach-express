@@ -35,9 +35,7 @@ watch([period, fromDate, toDate, merchantId], loadReport)
 </script>
 
 <template>
-  <div class="py-10 sm:py-16">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <AdminNav />
+  <DashboardShell mode="admin" title="الحسابات والتقارير الشاملة" subtitle="تقارير الأرباح، التحصيل، الوكيل الخارجي، ومواد التغليف حسب الفترة">
 
       <!-- Filters -->
       <div class="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-navy-900/70">
@@ -99,6 +97,5 @@ watch([period, fromDate, toDate, merchantId], loadReport)
           </div>
         </div>
       </div>
-    </div>
-  </div>
+  </DashboardShell>
 </template>

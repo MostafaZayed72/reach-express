@@ -25,9 +25,7 @@ async function runSync() {
 </script>
 
 <template>
-  <div class="py-10 sm:py-16">
-    <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-      <AdminNav />
+  <DashboardShell mode="admin" title="الربط الخارجي (Speedaf)" subtitle="مزامنة تلقائية لحالات شحنات المحافظات مع الشريك الخارجي">
 
       <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-navy-900/70">
         <div class="flex flex-wrap items-center justify-between gap-4">
@@ -76,6 +74,5 @@ async function runSync() {
           </div>
         </div>
       </div>
-    </div>
-  </div>
+  </DashboardShell>
 </template>

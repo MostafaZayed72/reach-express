@@ -105,9 +105,7 @@ async function handleScan(codeOverride?: string) {
 </script>
 
 <template>
-  <div class="py-10 sm:py-16">
-    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-      <AdminNav />
+  <DashboardShell mode="admin" title="محطة مسح QR Code والليزر" subtitle="تسجيل خروج الشحنات وكشف التكرار وتقرير التكويد اليومي">
 
       <!-- Laser Scanner Input Box -->
       <div class="rounded-3xl border border-blue-500/30 bg-gradient-to-br from-navy-900 to-navy-950 p-6 text-white shadow-xl sm:p-8">
@@ -230,6 +228,5 @@ async function handleScan(codeOverride?: string) {
           </tbody>
         </table>
       </div>
-    </div>
-  </div>
+  </DashboardShell>
 </template>

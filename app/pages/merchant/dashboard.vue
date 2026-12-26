@@ -52,28 +52,12 @@ watch([period, fromDate, toDate], () => {
 </script>
 
 <template>
-  <div class="py-10 sm:py-16">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <!-- Top Bar -->
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span class="text-xs font-bold text-orange-600 dark:text-orange-400">بوابة العميل / التاجر</span>
-          <h1 class="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl dark:text-white">
-            أهلاً بك، {{ user?.companyName || user?.fullName || 'التاجر' }}
-          </h1>
-        </div>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <NuxtLink to="/merchant/shipments" class="rounded-xl bg-gradient-to-l from-orange-500 to-amber-500 px-4 py-2.5 text-xs font-bold text-white shadow">
-            + رفع وإدارة الشحنات
-          </NuxtLink>
-          <NuxtLink to="/merchant/wallet" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 dark:border-slate-800 dark:bg-navy-900 dark:text-slate-200">
-            الرصيد ومواد التغليف
-          </NuxtLink>
-          <button type="button" class="rounded-xl bg-rose-500/10 px-3.5 py-2.5 text-xs font-bold text-rose-600 dark:text-rose-400" @click="logout">
-            خروج
-          </button>
-        </div>
-      </div>
+  <DashboardShell mode="merchant" title="لوحة التاجر والتقارير" :subtitle="user?.companyName || user?.fullName || 'التاجر'">
+    <template #actions>
+      <NuxtLink to="/merchant/shipments" class="rounded-xl bg-gradient-to-l from-orange-500 to-amber-500 px-4 py-2.5 text-sm font-bold text-white shadow">
+        + رفع وإدارة الشحنات
+      </NuxtLink>
+    </template>
 
       <!-- Date Filters -->
       <div class="mt-8 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-navy-900/70">
@@ -153,6 +137,5 @@ watch([period, fromDate, toDate], () => {
           <span>خصومات مواد التغليف: <strong class="text-rose-600 dark:text-rose-400">{{ report.packagingCost }} ج.م</strong></span>
         </div>
       </div>
-    </div>
-  </div>
+  </DashboardShell>
 </template>

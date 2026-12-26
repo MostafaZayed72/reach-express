@@ -23,18 +23,7 @@ const totalPackagingDeducted = computed(() =>
 </script>
 
 <template>
-  <div class="py-10 sm:py-16">
-    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <NuxtLink to="/merchant/dashboard" class="text-xs font-bold text-blue-600 hover:underline dark:text-blue-400">
-            ← العودة للوحة التاجر
-          </NuxtLink>
-          <h1 class="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl dark:text-white">
-            الرصيد المالي وخصومات مواد التغليف
-          </h1>
-        </div>
-      </div>
+  <DashboardShell mode="merchant" title="الرصيد المالي وخصومات مواد التغليف" subtitle="كشف حساب التاجر وسجل استهلاك التغليف">
 
       <div class="mt-8 grid gap-4 sm:grid-cols-2">
         <div class="rounded-3xl border border-blue-500/30 bg-gradient-to-l from-navy-900 to-navy-950 p-6 text-white">
@@ -78,6 +67,5 @@ const totalPackagingDeducted = computed(() =>
           </tbody>
         </table>
       </div>
-    </div>
-  </div>
+  </DashboardShell>
 </template>
