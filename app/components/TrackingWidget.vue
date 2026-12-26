@@ -12,8 +12,33 @@ const props = withDefaults(
 const { shipments, findByTracking } = useShipments()
 
 const trackingInput = ref(props.initialCode)
-const activeShipment = computed(() => findByTracking(trackingInput.value))
+const serverShipment = ref<any | null>(null)
+const activeShipment = computed(() => serverShipment.value || findByTracking(trackingInput.value))
 const copied = ref(false)
+
+async function fetchServerTracking(code: string) {
+  const clean = code.trim().toUpperCase()
+  if (!clean) {
+    serverShipment.value = null
+    return
+  }
+  try {
+    const res = await $fetch<{ shipment: any | null }>('/api/shipments', {
+      params: { tracking: clean },
+    })
+    serverShipment.value = res.shipment
+  } catch {
+    serverShipment.value = null
+  }
+}
+
+watch(
+  trackingInput,
+  (val) => {
+    fetchServerTracking(val)
+  },
+  { immediate: true }
+)
 
 watch(
   () => props.initialCode,

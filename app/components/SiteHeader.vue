@@ -1,15 +1,21 @@
 <script setup lang="ts">
 import { businessInfo } from '~/data/business'
+import { useAuth } from '~/composables/useAuth'
 
 const mobileMenuOpen = ref(false)
 const route = useRoute()
+const { user, fetchMe } = useAuth()
+
+onMounted(() => {
+  fetchMe()
+})
 
 const navLinks = [
   { label: 'الرئيسية', to: '/' },
   { label: 'تتبع الشحنة', to: '/track' },
-  { label: 'لوحة الراسل', to: '/dashboard' },
-  { label: 'بوابة التاجر', to: '/portal' },
-  { label: 'التقويم', to: '/calendar' },
+  { label: 'بوابة التاجر', to: '/merchant/dashboard' },
+  { label: 'لوحة الأدمن', to: '/admin/shipments' },
+  { label: 'ماسح QR', to: '/admin/scanner' },
   { label: 'الأسعار', to: '/#calculator' },
   { label: 'المقالات', to: '/articles' },
 ]
@@ -61,11 +67,11 @@ function closeMenu() {
       <!-- Actions -->
       <div class="flex items-center gap-2.5">
         <NuxtLink
-          to="/track"
+          :to="user ? (user.role === 'merchant' ? '/merchant/dashboard' : '/admin/shipments') : '/login'"
           class="hidden items-center gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 px-3.5 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-500/20 md:inline-flex dark:text-blue-300"
         >
           <span class="h-2 w-2 animate-pulse rounded-full bg-blue-500" />
-          <span>تتبع شحنتك</span>
+          <span>{{ user ? user.fullName.split(' ')[0] : 'تسجيل الدخول' }}</span>
         </NuxtLink>
 
         <a

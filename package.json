@@ -12,14 +12,17 @@
   "dependencies": {
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
     "@nuxtjs/color-mode": "^4.2.0",
+    "@supabase/supabase-js": "^2.121.0",
     "@tailwindcss/vite": "^4.3.5",
     "aos": "^2.3.4",
     "nuxt": "^4.7.1",
+    "qrcode": "^1.5.4",
     "tailwindcss": "^4.3.5",
     "vue": "^3.5.46",
     "vue-router": "^5.5.3"
   },
   "devDependencies": {
-    "@types/aos": "^3.0.8"
+    "@types/aos": "^3.0.8",
+    "@types/qrcode": "^1.5.6"
   }
 }
