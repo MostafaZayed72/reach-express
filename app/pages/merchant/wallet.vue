@@ -53,17 +53,13 @@ const paginatedDeductions = computed(() => {
       v-model:to-date="toDate"
     />
 
-    <div v-if="report" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <div v-if="report" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div class="rounded-3xl border border-blue-500/30 bg-gradient-to-l from-navy-900 to-navy-950 p-5 text-white">
         <div class="text-xs font-bold text-slate-300">الرصيد الكلي المتاح</div>
         <div class="mt-2 text-3xl font-extrabold text-orange-400">{{ report.merchantBalance }} ج.م</div>
       </div>
       <div class="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-navy-900/70">
-        <div class="text-xs font-bold text-slate-600 dark:text-slate-300">الرصيد الافتتاحي / المحفظة</div>
-        <div class="mt-2 text-3xl font-extrabold text-slate-900 dark:text-white">{{ report.openingBalance }} ج.م</div>
-      </div>
-      <div class="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-navy-900/70">
-        <div class="text-xs font-bold text-slate-600 dark:text-slate-300">المستحق من الشحنات المسلمة</div>
+        <div class="text-xs font-bold text-slate-600 dark:text-slate-300">صافي الشحنات المسلمة فقط</div>
         <div class="mt-2 text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">{{ report.pendingFromShipments }} ج.م</div>
       </div>
       <div class="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-navy-900/70">

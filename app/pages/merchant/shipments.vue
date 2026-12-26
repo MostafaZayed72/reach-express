@@ -179,8 +179,19 @@ function getGovName(id: string) {
                   {{ s.statusNote || s.status_note }}
                 </div>
               </td>
-              <td class="px-5 py-4 font-bold text-emerald-600 dark:text-emerald-400">
-                {{ s.codAmount ?? s.cod_amount }} ج.م
+              <td class="px-5 py-4">
+                <div class="font-extrabold text-slate-900 dark:text-white">
+                  تحصيل: {{ s.codAmount ?? s.cod_amount }} ج.م
+                </div>
+                <div class="text-xs font-bold text-slate-500 dark:text-slate-400">
+                  شحن: {{ s.shippingFee ?? s.shipping_fee }} ج.م
+                </div>
+                <div
+                  v-if="s.status === 'delivered'"
+                  class="mt-0.5 text-xs font-extrabold text-emerald-600 dark:text-emerald-400"
+                >
+                  صافي مضاف للرصيد: {{ Math.max(0, (s.codAmount ?? s.cod_amount) - (s.shippingFee ?? s.shipping_fee)) }} ج.م
+                </div>
               </td>
               <td class="px-5 py-4">
                 <button
