@@ -108,6 +108,8 @@ export default defineEventHandler(async (event) => {
   const from = String(query.from || '')
   const to = String(query.to || '')
   const merchantFilter = String(query.merchantId || '')
+  const statusFilter = String(query.status || '')
+  const searchFilter = String(query.q || '').trim()
 
   const supabase = getSupabaseAdmin()
 
@@ -131,7 +133,12 @@ export default defineEventHandler(async (event) => {
   const bounds = getDateBounds(period, from, to)
 
   if (supabase) {
-    let q = supabase.from('shipments').select('*, shipment_events(*), shipment_follow_ups(*)').order('created_at', { ascending: false })
+    let q = supabase
+      .from('shipments')
+      .select('*, shipment_events(*), shipment_follow_ups(*)')
+      .order('pickup_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .range(0, 999)
     if (user.role === 'merchant') {
       q = q.eq('merchant_id', user.id)
     } else if (merchantFilter) {
@@ -139,6 +146,14 @@ export default defineEventHandler(async (event) => {
     }
     if (bounds) {
       q = q.gte('pickup_date', bounds.start).lte('pickup_date', bounds.end)
+    }
+    if (statusFilter && statusFilter !== 'all') {
+      q = q.eq('status', statusFilter)
+    }
+    if (searchFilter) {
+      q = q.or(
+        `tracking_number.ilike.%${searchFilter}%,recipient_name.ilike.%${searchFilter}%,sender_name.ilike.%${searchFilter}%,recipient_phone.ilike.%${searchFilter}%`
+      )
     }
     const { data, error } = await q
     if (error) throw createError({ statusCode: 500, statusMessage: error.message })

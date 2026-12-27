@@ -70,12 +70,21 @@ export default defineEventHandler(async (event) => {
       openingBalance = Number(prof?.balance || 0)
     }
 
-    let q = supabase.from('shipments').select('*')
-    if (user.role === 'merchant') q = q.eq('merchant_id', user.id)
-    else if (merchantFilter) q = q.eq('merchant_id', merchantFilter)
-    if (bounds) q = q.gte('pickup_date', bounds.start).lte('pickup_date', bounds.end)
-
-    const { data } = await q
+    // Fetch all matching rows in pages of 1000 (Supabase default row limit is 1000)
+    const allData: any[] = []
+    let page = 0
+    while (page < 10) {
+      let q = supabase.from('shipments').select('status, cod_amount, shipping_fee, agent_cost, is_external_agent, settlement_status, pickup_date, to_gov_id, sender_name, status_note')
+      if (user.role === 'merchant') q = q.eq('merchant_id', user.id)
+      else if (merchantFilter) q = q.eq('merchant_id', merchantFilter)
+      if (bounds) q = q.gte('pickup_date', bounds.start).lte('pickup_date', bounds.end)
+      const { data: chunk } = await q.range(page * 1000, page * 1000 + 999)
+      if (!chunk || chunk.length === 0) break
+      allData.push(...chunk)
+      if (chunk.length < 1000) break
+      page++
+    }
+    const data = allData
     rows = (data || []).map((s) => {
       const fee = Number(s.shipping_fee || 0)
       const isRet = s.status === 'returned'

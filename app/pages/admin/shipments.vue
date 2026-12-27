@@ -35,6 +35,7 @@ const allStatuses: ShipmentStatus[] = [
   'in_transit',
   'out_for_delivery',
   'delivered',
+  'abnormal',
   'returned',
 ]
 
@@ -44,12 +45,14 @@ async function loadShipments() {
     params.from = fromDate.value
     params.to = toDate.value
   }
+  if (statusFilter.value !== 'all') params.status = statusFilter.value
+  if (search.value.trim()) params.q = search.value.trim()
   const res = await $fetch<{ shipments: any[] }>('/api/shipments', { params })
   shipments.value = res.shipments || []
   currentPage.value = 1
 }
 
-watch([period, fromDate, toDate], () => {
+watch([period, fromDate, toDate, statusFilter], () => {
   if (user.value) loadShipments()
 })
 

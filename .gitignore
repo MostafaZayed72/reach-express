@@ -21,3 +21,6 @@ logs
 .vercel
 
 .vercel
+
+# Local client data backups (never commit PII to public repo)
+data-backup/

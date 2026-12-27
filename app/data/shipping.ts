@@ -5,6 +5,7 @@ export type ShipmentStatus =
   | 'in_transit'
   | 'out_for_delivery'
   | 'delivered'
+  | 'abnormal'
   | 'returned'
 
 export type ServiceType = 'standard' | 'express' | 'fragile' | 'b2b'
@@ -116,6 +117,13 @@ export const SHIPMENT_STATUS_META: Record<
     badgeClass: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-400/30',
     stepIndex: 5,
     description: 'تم تسليم الشحنة للمستلم وتأكيد التوقيع والتحصيل.',
+  },
+  abnormal: {
+    label: 'حالة استثنائية / تعذر مؤقت',
+    shortLabel: 'مشكلة تسليم',
+    badgeClass: 'bg-amber-600/15 text-amber-800 dark:text-amber-300 border-amber-500/40',
+    stepIndex: 4,
+    description: 'الشحنة مسجلة بحالة استثنائية (هاتف مغلق / تأجيل موعد / تغيير عنوان).',
   },
   returned: {
     label: 'مرتجع / تعذر التسليم',
