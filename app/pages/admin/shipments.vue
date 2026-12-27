@@ -30,7 +30,6 @@ const editForm = reactive({
 
 const allStatuses: ShipmentStatus[] = [
   'created',
-  'picked_up',
   'in_hub',
   'in_transit',
   'out_for_delivery',
