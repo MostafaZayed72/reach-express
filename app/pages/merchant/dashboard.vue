@@ -113,6 +113,10 @@ watch([period, fromDate, toDate], () => {
             <span class="text-slate-600 dark:text-slate-300">خصومات مواد التغليف:</span>
             <span class="font-extrabold text-rose-600 dark:text-rose-400">-{{ report.packagingCost }} ج.م</span>
           </div>
+          <div class="flex justify-between">
+            <span class="text-slate-600 dark:text-slate-300">مصاريف المرتجعات (50% عند عدم دفع العميل):</span>
+            <span class="font-extrabold text-rose-600 dark:text-rose-400">-{{ report.totalReturnFees || 0 }} ج.م</span>
+          </div>
           <div class="flex justify-between border-t border-slate-200 pt-3 text-base dark:border-slate-800">
             <span class="font-extrabold text-slate-900 dark:text-white">الرصيد الصافي المستحق:</span>
             <span class="font-extrabold text-blue-600 dark:text-blue-400">{{ report.merchantBalance }} ج.م</span>

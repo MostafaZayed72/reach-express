@@ -192,6 +192,13 @@ function getGovName(id: string) {
                 >
                   صافي مضاف للرصيد: {{ Math.max(0, (s.codAmount ?? s.cod_amount) - (s.shippingFee ?? s.shipping_fee)) }} ج.م
                 </div>
+                <div
+                  v-else-if="s.status === 'returned'"
+                  class="mt-0.5 text-xs font-extrabold"
+                  :class="s.returnFee > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'"
+                >
+                  {{ s.returnFee > 0 ? `مصاريف مرتجع (50%): -${s.returnFee} ج.م` : 'دفع العميل الشحن (0 ج.م مصاريف)' }}
+                </div>
               </td>
               <td class="px-5 py-4">
                 <button

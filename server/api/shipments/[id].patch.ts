@@ -15,6 +15,7 @@ export default defineEventHandler(async (event) => {
     courierPhone?: string
     settlementStatus?: 'pending' | 'settled'
     followUpNote?: string
+    returnPaidByRecipient?: boolean
   }>(event)
 
   const now = new Date()
@@ -23,9 +24,23 @@ export default defineEventHandler(async (event) => {
 
   const supabase = getSupabaseAdmin()
   if (supabase) {
+    const { data: existingRow } = await supabase.from('shipments').select('shipping_fee, status_note').eq('id', id).single()
+    const shipFee = Number(existingRow?.shipping_fee || 0)
+
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() }
     if (body.status) patch.status = body.status
-    if (typeof body.statusNote === 'string') patch.status_note = body.statusNote
+
+    let computedNote = body.statusNote
+    if (body.status === 'returned') {
+      const paidByRecipient = Boolean(body.returnPaidByRecipient)
+      const returnFee = paidByRecipient ? 0 : Math.round(shipFee * 0.5)
+      const policyText = paidByRecipient
+        ? 'رفض الاستلام مع دفع العميل الشحن للمندوب (0 ج.م على التاجر)'
+        : `رفض الاستلام / تهرب بدون دفع الشحن (خصم 50% = ${returnFee} ج.م)`
+      computedNote = body.statusNote?.trim() ? `${body.statusNote.trim()} — ${policyText}` : policyText
+    }
+
+    if (typeof computedNote === 'string') patch.status_note = computedNote
     if (typeof body.courierName === 'string') patch.courier_name = body.courierName
     if (typeof body.courierPhone === 'string') patch.courier_phone = body.courierPhone
     if (body.settlementStatus) patch.settlement_status = body.settlementStatus
@@ -46,7 +61,7 @@ export default defineEventHandler(async (event) => {
         status: body.status,
         title: meta.label,
         location: data.to_gov_id,
-        note: body.statusNote || meta.description,
+        note: computedNote || meta.description,
         created_by: user.fullName,
       })
     }
@@ -77,7 +92,20 @@ export default defineEventHandler(async (event) => {
     const meta = SHIPMENT_STATUS_META[body.status]
     const toGov = EGYPT_GOVERNORATES.find((g) => g.id === current.toGovId)
     updated.status = body.status
-    updated.statusNote = body.statusNote?.trim() || meta.description
+    if (body.status === 'returned') {
+      const paidByRecipient = Boolean(body.returnPaidByRecipient)
+      const returnFee = paidByRecipient ? 0 : Math.round(current.shippingFee * 0.5)
+      updated.returnPaidByRecipient = paidByRecipient
+      updated.returnFee = returnFee
+      const policyText = paidByRecipient
+        ? 'رفض الاستلام مع دفع العميل الشحن للمندوب (0 ج.م على التاجر)'
+        : `رفض الاستلام / تهرب بدون دفع الشحن (خصم 50% = ${returnFee} ج.م)`
+      updated.statusNote = body.statusNote?.trim() ? `${body.statusNote.trim()} — ${policyText}` : policyText
+    } else {
+      updated.returnPaidByRecipient = false
+      updated.returnFee = 0
+      updated.statusNote = body.statusNote?.trim() || meta.description
+    }
     updated.history = [
       ...current.history,
       {
@@ -85,7 +113,7 @@ export default defineEventHandler(async (event) => {
         title: meta.label,
         location: toGov?.name || 'مركز التوزيع',
         timestamp: nowStr,
-        note: body.statusNote?.trim() || meta.description,
+        note: updated.statusNote,
       },
     ]
   } else if (typeof body.statusNote === 'string' && body.statusNote.trim()) {

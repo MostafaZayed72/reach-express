@@ -63,6 +63,18 @@ function normalizeRow(s: Record<string, any>) {
     settlementStatus: s.settlement_status || 'pending',
     status: s.status,
     statusNote: s.status_note || '',
+    returnPaidByRecipient:
+      typeof s.return_paid_by_recipient === 'boolean'
+        ? s.return_paid_by_recipient
+        : String(s.status_note || '').includes('دفع العميل الشحن للمندوب'),
+    returnFee:
+      s.status === 'returned'
+        ? typeof s.return_fee === 'number'
+          ? Number(s.return_fee)
+          : String(s.status_note || '').includes('دفع العميل الشحن للمندوب')
+            ? 0
+            : Math.round(Number(s.shipping_fee || 0) * 0.5)
+        : 0,
     courierName: s.courier_name || '',
     courierPhone: s.courier_phone || '',
     pickupDate: String(s.pickup_date || ''),

@@ -53,7 +53,7 @@ const paginatedDeductions = computed(() => {
       v-model:to-date="toDate"
     />
 
-    <div v-if="report" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div v-if="report" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
       <div class="rounded-3xl border border-blue-500/30 bg-gradient-to-l from-navy-900 to-navy-950 p-5 text-white">
         <div class="text-xs font-bold text-slate-300">الرصيد الكلي المتاح</div>
         <div class="mt-2 text-3xl font-extrabold text-orange-400">{{ report.merchantBalance }} ج.م</div>
@@ -65,6 +65,10 @@ const paginatedDeductions = computed(() => {
       <div class="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-navy-900/70">
         <div class="text-xs font-bold text-slate-600 dark:text-slate-300">مبالغ تمت تسويتها</div>
         <div class="mt-2 text-3xl font-extrabold text-blue-600 dark:text-blue-400">{{ report.settledFromShipments }} ج.م</div>
+      </div>
+      <div class="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-navy-900/70">
+        <div class="text-xs font-bold text-slate-600 dark:text-slate-300">مصاريف المرتجعات (50%)</div>
+        <div class="mt-2 text-3xl font-extrabold text-rose-600 dark:text-rose-400">-{{ report.totalReturnFees || 0 }} ج.م</div>
       </div>
       <div class="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-navy-900/70">
         <div class="text-xs font-bold text-slate-600 dark:text-slate-300">إجمالي خصومات مواد التغليف</div>

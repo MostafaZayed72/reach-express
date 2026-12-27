@@ -53,6 +53,7 @@ export default defineEventHandler(async (event) => {
     codAmount: number
     shippingFee: number
     agentCost: number
+    returnFee: number
     isExternalAgent: boolean
     settlementStatus: string
     pickupDate: string
@@ -75,17 +76,24 @@ export default defineEventHandler(async (event) => {
     if (bounds) q = q.gte('pickup_date', bounds.start).lte('pickup_date', bounds.end)
 
     const { data } = await q
-    rows = (data || []).map((s) => ({
-      status: s.status as ShipmentStatus,
-      codAmount: Number(s.cod_amount || 0),
-      shippingFee: Number(s.shipping_fee || 0),
-      agentCost: Number(s.agent_cost || 0),
-      isExternalAgent: Boolean(s.is_external_agent),
-      settlementStatus: String(s.settlement_status || 'pending'),
-      pickupDate: String(s.pickup_date),
-      toGovId: String(s.to_gov_id || 'alexandria'),
-      senderName: String(s.sender_name || ''),
-    }))
+    rows = (data || []).map((s) => {
+      const fee = Number(s.shipping_fee || 0)
+      const isRet = s.status === 'returned'
+      const paidByRecip = String(s.status_note || '').includes('دفع العميل الشحن للمندوب') || Boolean(s.return_paid_by_recipient)
+      const retFee = isRet ? (typeof s.return_fee === 'number' ? Number(s.return_fee) : paidByRecip ? 0 : Math.round(fee * 0.5)) : 0
+      return {
+        status: s.status as ShipmentStatus,
+        codAmount: Number(s.cod_amount || 0),
+        shippingFee: fee,
+        agentCost: Number(s.agent_cost || 0),
+        returnFee: retFee,
+        isExternalAgent: Boolean(s.is_external_agent),
+        settlementStatus: String(s.settlement_status || 'pending'),
+        pickupDate: String(s.pickup_date),
+        toGovId: String(s.to_gov_id || 'alexandria'),
+        senderName: String(s.sender_name || ''),
+      }
+    })
 
     let dq = supabase.from('packaging_deductions').select('total_cost, created_at')
     if (user.role === 'merchant') dq = dq.eq('merchant_id', user.id)
@@ -110,6 +118,7 @@ export default defineEventHandler(async (event) => {
       codAmount: s.codAmount,
       shippingFee: s.shippingFee,
       agentCost: s.agentCost,
+      returnFee: s.status === 'returned' ? (s.returnFee ?? (s.returnPaidByRecipient ? 0 : Math.round(s.shippingFee * 0.5))) : 0,
       isExternalAgent: s.isExternalAgent,
       settlementStatus: s.settlementStatus,
       pickupDate: s.pickupDate,
@@ -138,10 +147,11 @@ export default defineEventHandler(async (event) => {
   const expectedCodActive = activeRows.reduce((s, r) => s + r.codAmount, 0)
   const deliveredShippingFee = deliveredRows.reduce((s, r) => s + r.shippingFee, 0)
   const totalShippingFee = rows.filter((r) => r.status !== 'returned').reduce((s, r) => s + r.shippingFee, 0)
+  const totalReturnFees = returnedRows.reduce((s, r) => s + r.returnFee, 0)
   const totalAgentCost = rows.filter((r) => r.status !== 'returned' && r.isExternalAgent).reduce((s, r) => s + r.agentCost, 0)
 
   // Real shipment-linked merchant balance:
-  // Earned from delivered shipments (COD - shippingFee) minus settled payouts minus packaging deductions
+  // Earned from delivered shipments (COD - shippingFee) minus settled payouts minus packaging & unpaid return fees (50%)
   const settledFromShipments = deliveredRows
     .filter((r) => r.settlementStatus === 'settled')
     .reduce((s, r) => s + Math.max(0, r.codAmount - r.shippingFee), 0)
@@ -149,9 +159,9 @@ export default defineEventHandler(async (event) => {
     .filter((r) => r.settlementStatus !== 'settled')
     .reduce((s, r) => s + Math.max(0, r.codAmount - r.shippingFee), 0)
 
-  const merchantNetProfit = Math.max(0, totalCod - deliveredShippingFee - packagingCost)
-  const merchantBalance = openingBalance + pendingFromShipments - packagingCost
-  const companyNetProfit = totalShippingFee - totalAgentCost
+  const merchantNetProfit = Math.max(0, totalCod - deliveredShippingFee - packagingCost - totalReturnFees)
+  const merchantBalance = openingBalance + pendingFromShipments - packagingCost - totalReturnFees
+  const companyNetProfit = totalShippingFee + totalReturnFees - totalAgentCost
 
   const closedCount = deliveredRows.length + returnedRows.length
   const deliveryRate = closedCount > 0 ? Math.round((deliveredRows.length / closedCount) * 100) : 0
@@ -190,6 +200,7 @@ export default defineEventHandler(async (event) => {
     deliveredShippingFee,
     totalShippingFee,
     totalAgentCost,
+    totalReturnFees,
     packagingCost,
     settledFromShipments,
     pendingFromShipments,

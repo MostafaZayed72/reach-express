@@ -64,6 +64,8 @@ create table if not exists public.shipments (
   agent_cost numeric(10, 2) default 0,
   is_external_agent boolean default false,
   settlement_status text default 'pending' check (settlement_status in ('pending', 'settled')),
+  return_fee numeric(10, 2) default 0,
+  return_paid_by_recipient boolean default false,
   status text not null default 'created',
   status_note text,
   courier_name text,

@@ -183,6 +183,9 @@ const zones = computed(() => {
             <p class="text-center text-xs text-slate-400">
               يشمل التغليف الأساسي والتتبع اللحظي للمرسل والمستلم
             </p>
+            <p class="rounded-xl bg-white/5 px-3 py-2 text-center text-[11px] leading-relaxed text-slate-300">
+              سياسة المرتجعات: ٥٠٪ من قيمة الشحن في حال رفض الاستلام دون دفع الشحن أو التهرب، و٠ ج.م في حال دفع العميل قيمة الشحن للمندوب.
+            </p>
           </div>
         </div>
       </div>

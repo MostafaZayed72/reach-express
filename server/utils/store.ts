@@ -55,6 +55,8 @@ export interface ServerShipment extends Shipment {
   merchantId: string
   statusNote?: string
   externalWaybill?: string
+  returnFee?: number
+  returnPaidByRecipient?: boolean
   isPacked: boolean
   packedAt?: string
   packedBy?: string

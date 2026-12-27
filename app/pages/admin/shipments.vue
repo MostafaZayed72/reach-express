@@ -25,6 +25,7 @@ const editForm = reactive({
   statusNote: '',
   courierName: '',
   courierPhone: '',
+  returnPaidByRecipient: false,
 })
 
 const allStatuses: ShipmentStatus[] = [
@@ -85,6 +86,7 @@ function openEditModal(s: any) {
   editForm.statusNote = s.statusNote || s.status_note || ''
   editForm.courierName = s.courierName || s.courier_name || ''
   editForm.courierPhone = s.courierPhone || s.courier_phone || ''
+  editForm.returnPaidByRecipient = Boolean(s.returnPaidByRecipient)
 }
 
 async function saveOrderUpdate() {
@@ -96,6 +98,7 @@ async function saveOrderUpdate() {
       statusNote: editForm.statusNote,
       courierName: editForm.courierName,
       courierPhone: editForm.courierPhone,
+      returnPaidByRecipient: editForm.returnPaidByRecipient,
     },
   })
   editTarget.value = null
@@ -251,6 +254,18 @@ function getGovName(id: string) {
               <select v-model="editForm.status" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-bold dark:border-slate-700 dark:bg-navy-950 dark:text-white">
                 <option v-for="st in allStatuses" :key="st" :value="st">{{ SHIPMENT_STATUS_META[st].label }}</option>
               </select>
+            </div>
+
+            <div v-if="editForm.status === 'returned'" class="space-y-2 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3.5">
+              <div class="text-xs font-extrabold text-rose-700 dark:text-rose-300">سياسة مصاريف المرتجع:</div>
+              <label class="flex items-start gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
+                <input v-model="editForm.returnPaidByRecipient" type="radio" :value="false" class="mt-0.5" />
+                <span>رفض الاستلام بدون دفع الشحن / تهرب من الاستلام (خصم 50% من قيمة الشحن على التاجر)</span>
+              </label>
+              <label class="flex items-start gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
+                <input v-model="editForm.returnPaidByRecipient" type="radio" :value="true" class="mt-0.5" />
+                <span>رفض الاستلام مع دفع العميل قيمة الشحن للمندوب (0 ج.م مصاريف على التاجر)</span>
+              </label>
             </div>
 
             <div>
