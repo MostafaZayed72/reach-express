@@ -10,15 +10,25 @@ onMounted(() => {
   fetchMe()
 })
 
-const navLinks = [
-  { label: 'الرئيسية', to: '/' },
-  { label: 'تتبع الشحنة', to: '/track' },
-  { label: 'بوابة التاجر', to: '/merchant/dashboard' },
-  { label: 'لوحة الأدمن', to: '/admin/shipments' },
-  { label: 'ماسح QR', to: '/admin/scanner' },
-  { label: 'الأسعار', to: '/#calculator' },
-  { label: 'المقالات', to: '/articles' },
-]
+const navLinks = computed(() => {
+  const base = [
+    { label: 'الرئيسية', to: '/' },
+    { label: 'تتبع الشحنة', to: '/track' },
+    { label: 'الأسعار', to: '/#calculator' },
+    { label: 'المقالات', to: '/articles' },
+  ]
+  if (user.value?.role === 'merchant') {
+    base.splice(2, 0, { label: 'بوابة التاجر', to: '/merchant/dashboard' })
+  } else if (user.value?.role === 'super_admin' || user.value?.role === 'staff') {
+    base.splice(
+      2,
+      0,
+      { label: 'لوحة الأدمن', to: '/admin/shipments' },
+      { label: 'ماسح QR', to: '/admin/scanner' }
+    )
+  }
+  return base
+})
 
 function closeMenu() {
   mobileMenuOpen.value = false
