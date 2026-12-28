@@ -32,6 +32,7 @@ async function loadData() {
 onMounted(async () => {
   await fetchMe()
   if (!user.value) return navigateTo('/login')
+  if (user.value.role !== 'merchant') return navigateTo('/admin/shipments')
   await loadData()
 })
 

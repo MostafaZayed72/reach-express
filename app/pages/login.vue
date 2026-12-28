@@ -5,10 +5,17 @@ useSeoMeta({
   title: 'تسجيل الدخول | Reach Express ريتش إكسبريس',
 })
 
-const { login, loading } = useAuth()
+const { user, fetchMe, login, loading } = useAuth()
 const email = ref('')
 const password = ref('')
 const errorMsg = ref('')
+
+onMounted(async () => {
+  await fetchMe()
+  if (user.value) {
+    return navigateTo(user.value.role === 'merchant' ? '/merchant/dashboard' : '/admin/shipments')
+  }
+})
 
 async function handleLogin() {
   errorMsg.value = ''
