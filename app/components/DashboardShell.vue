@@ -39,7 +39,7 @@ const navItems = computed(() => (props.mode === 'admin' ? adminLinks.value : mer
 </script>
 
 <template>
-  <div class="min-h-[calc(100vh-4.5rem)] bg-slate-100/70 dark:bg-navy-950">
+  <div class="min-h-screen bg-slate-100/70 dark:bg-navy-950">
     <!-- Mobile Backdrop -->
     <div
       v-if="mobileOpen"
@@ -48,22 +48,25 @@ const navItems = computed(() => (props.mode === 'admin' ? adminLinks.value : mer
     />
 
     <div class="mx-auto flex max-w-[1600px]">
-      <!-- Collapsible Sidebar (RTL Right Side) -->
+      <!-- Collapsible Sidebar (RTL Right Side, Full Height) -->
       <aside
-        class="fixed top-[4.5rem] right-0 bottom-0 z-50 flex flex-col border-l border-slate-200 bg-white shadow-xl transition-all duration-300 lg:sticky lg:top-[4.5rem] lg:h-[calc(100vh-4.5rem)] lg:shadow-none dark:border-slate-800 dark:bg-navy-900"
+        class="fixed top-0 right-0 bottom-0 z-50 flex flex-col border-l border-slate-200 bg-white shadow-xl transition-all duration-300 lg:sticky lg:top-0 lg:h-screen lg:shadow-none dark:border-slate-800 dark:bg-navy-900"
         :class="[
           mobileOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0',
           collapsed ? 'lg:w-20' : 'w-72',
         ]"
       >
-        <!-- Sidebar Header / Toggle -->
+        <!-- Sidebar Header / Brand + Toggle -->
         <div class="flex items-center justify-between border-b border-slate-200 px-4 py-4 dark:border-slate-800">
-          <div v-if="!collapsed" class="min-w-0">
-            <div class="truncate text-sm font-extrabold text-navy-950 dark:text-white">
-              {{ mode === 'admin' ? 'إدارة ريتش إكسبريس' : 'بوابة التاجر' }}
-            </div>
-            <div class="mt-0.5 truncate text-xs font-bold text-orange-600 dark:text-orange-400">
-              {{ user?.fullName || 'لوحة التحكم' }}
+          <div v-if="!collapsed" class="flex min-w-0 items-center gap-2.5">
+            <BrandLogo size="sm" />
+            <div class="min-w-0">
+              <div class="truncate text-sm font-extrabold text-navy-950 dark:text-white">
+                {{ mode === 'admin' ? 'إدارة ريتش إكسبريس' : 'بوابة التاجر' }}
+              </div>
+              <div class="mt-0.5 truncate text-xs font-bold text-orange-600 dark:text-orange-400">
+                {{ user?.fullName || 'لوحة التحكم' }}
+              </div>
             </div>
           </div>
 
@@ -160,7 +163,16 @@ const navItems = computed(() => (props.mode === 'admin' ? adminLinks.value : mer
             </div>
           </div>
 
-          <slot name="actions" />
+          <div class="flex items-center gap-2.5">
+            <slot name="actions" />
+            <NuxtLink
+              to="/"
+              class="hidden rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-orange-500 sm:inline-flex dark:border-slate-700 dark:bg-navy-950 dark:text-slate-200"
+            >
+              الموقع الرئيسي
+            </NuxtLink>
+            <ThemeToggle />
+          </div>
         </div>
 
         <slot />
