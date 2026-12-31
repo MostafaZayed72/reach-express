@@ -48,7 +48,7 @@ function changeSize(event: Event) {
 
 <template>
   <div
-    class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 bg-slate-50/70 px-5 py-3.5 text-xs font-bold text-slate-700 dark:border-slate-800 dark:bg-navy-950/60 dark:text-slate-200"
+    class="flex flex-col items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-3.5 py-3 text-xs font-bold text-slate-700 sm:flex-row sm:px-5 sm:py-3.5 dark:border-slate-800 dark:bg-navy-950/60 dark:text-slate-200"
   >
     <div class="flex items-center gap-3">
       <span>عرض {{ startItem }} - {{ endItem }} من أصل {{ totalItems }}</span>

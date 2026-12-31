@@ -142,8 +142,45 @@ function getGovName(id: string) {
       v-model:to-date="toDate"
     />
 
-    <!-- Shipments Table -->
-    <div class="mt-6 overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-navy-900/70">
+    <!-- Mobile Cards View (< md) -->
+    <div class="mt-4 space-y-3 md:hidden">
+      <div
+        v-for="s in paginatedShipments"
+        :key="`ms-${s.id}`"
+        class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-navy-900/80"
+      >
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
+          <span dir="ltr" class="font-mono text-sm font-extrabold text-blue-600 dark:text-blue-400">
+            {{ s.trackingNumber || s.tracking_number }}
+          </span>
+          <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold" :class="SHIPMENT_STATUS_META[(s.status as ShipmentStatus)]?.badgeClass">
+            {{ SHIPMENT_STATUS_META[(s.status as ShipmentStatus)]?.shortLabel }}
+          </span>
+        </div>
+        <div class="mt-2.5 space-y-1 text-xs">
+          <div class="font-extrabold text-slate-900 dark:text-white">
+            {{ s.recipientName || s.recipient_name }} • {{ getGovName(s.toGovId || s.to_gov_id) }}
+          </div>
+          <div class="font-semibold text-slate-600 dark:text-slate-300">
+            المندوب: {{ s.courierName || s.courier_name || 'بانتظار التعيين' }}
+          </div>
+          <div class="flex items-center justify-between pt-2">
+            <span dir="ltr" style="font-family: ui-sans-serif, system-ui, sans-serif" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">
+              {{ Number(s.codAmount ?? s.cod_amount ?? 0).toLocaleString('en-US') }} EGP
+            </span>
+            <button type="button" class="rounded-xl bg-orange-500/15 px-3 py-1.5 text-xs font-bold text-orange-600 dark:text-orange-400" @click="waybillShipment = s">
+              QR بوليصة
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-navy-900">
+        <PaginationBar v-model:current-page="currentPage" v-model:page-size="pageSize" :total-items="shipments.length" />
+      </div>
+    </div>
+
+    <!-- Shipments Table (>= md) -->
+    <div class="mt-6 hidden overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm md:block dark:border-slate-800 dark:bg-navy-900/70">
         <table class="w-full min-w-[920px] text-right text-sm">
           <thead class="border-b border-slate-100 bg-slate-50/80 text-xs font-bold text-slate-600 dark:border-slate-800 dark:bg-navy-950/60 dark:text-slate-300">
             <tr>

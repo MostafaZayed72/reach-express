@@ -141,29 +141,36 @@ const navItems = computed(() => (props.mode === 'admin' ? adminLinks.value : mer
       </aside>
 
       <!-- Main Workspace Area -->
-      <div class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-        <!-- Top Page Header Bar with Mobile Sidebar Trigger -->
-        <div class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm dark:border-slate-800 dark:bg-navy-900">
-          <div class="flex items-center gap-3">
-            <button
-              type="button"
-              class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800 lg:hidden dark:border-slate-700 dark:bg-navy-950 dark:text-white"
-              @click="mobileOpen = true"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
-              <span>القائمة</span>
-            </button>
-            <div>
-              <h1 class="text-xl font-extrabold text-slate-900 sm:text-2xl dark:text-white">
-                {{ title }}
-              </h1>
-              <p v-if="subtitle" class="mt-0.5 text-sm font-semibold text-slate-600 dark:text-slate-300">
-                {{ subtitle }}
-              </p>
+      <div class="min-w-0 flex-1 p-3 sm:p-5 lg:p-8">
+        <!-- Top Page Header Bar (Responsive Mobile & Desktop) -->
+        <div class="mb-4 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:mb-6 sm:p-5 lg:flex-row lg:items-center lg:justify-between dark:border-slate-800 dark:bg-navy-900">
+          <div class="flex items-start justify-between gap-3 lg:items-center">
+            <div class="flex items-center gap-2.5 sm:gap-3">
+              <button
+                type="button"
+                class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-extrabold text-slate-800 lg:hidden dark:border-slate-700 dark:bg-navy-950 dark:text-white"
+                @click="mobileOpen = true"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+                <span>القائمة</span>
+              </button>
+              <div class="min-w-0">
+                <h1 class="truncate text-base font-extrabold text-slate-900 sm:text-xl lg:text-2xl dark:text-white">
+                  {{ title }}
+                </h1>
+                <p v-if="subtitle" class="mt-0.5 line-clamp-1 text-xs font-semibold text-slate-500 sm:text-sm dark:text-slate-300">
+                  {{ subtitle }}
+                </p>
+              </div>
+            </div>
+
+            <!-- Mobile-only quick theme toggle -->
+            <div class="flex shrink-0 items-center gap-1.5 lg:hidden">
+              <ThemeToggle />
             </div>
           </div>
 
-          <div class="flex items-center gap-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 lg:justify-end">
             <slot name="actions" />
             <NuxtLink
               to="/"
@@ -171,7 +178,9 @@ const navItems = computed(() => (props.mode === 'admin' ? adminLinks.value : mer
             >
               الموقع الرئيسي
             </NuxtLink>
-            <ThemeToggle />
+            <div class="hidden lg:block">
+              <ThemeToggle />
+            </div>
           </div>
         </div>
 
