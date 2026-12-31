@@ -132,3 +132,6 @@ grant usage on schema public to postgres, anon, authenticated, service_role;
 grant all privileges on all tables in schema public to service_role;
 grant all privileges on all sequences in schema public to service_role;
 grant all privileges on all routines in schema public to service_role;
+
+-- Enable Realtime broadcast on shipments table for live multi-device sync
+alter publication supabase_realtime add table public.shipments;

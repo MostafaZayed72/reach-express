@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useAuth } from '~/composables/useAuth'
+import { useRealtimeShipments } from '~/composables/useRealtimeShipments'
 import type { PeriodOption } from '~/components/DateRangeFilter.vue'
 
 useSeoMeta({
@@ -13,14 +14,21 @@ const fromDate = ref('2026-12-01')
 const toDate = ref('2026-12-31')
 const report = ref<any | null>(null)
 
-async function loadReport() {
+async function loadReport(silent = false) {
   const params: Record<string, string> = { period: period.value }
   if (period.value === 'custom') {
     params.from = fromDate.value
     params.to = toDate.value
   }
-  report.value = await $fetch('/api/reports/summary', { params })
+  report.value = await $fetch('/api/reports/summary', {
+    params,
+    headers: silent ? { 'x-silent-loader': '1' } : undefined,
+  })
 }
+
+useRealtimeShipments(() => {
+  if (user.value) loadReport(true)
+})
 
 onMounted(async () => {
   await fetchMe()

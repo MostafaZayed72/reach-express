@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { EGYPT_GOVERNORATES, SHIPMENT_STATUS_META, type ShipmentStatus } from '~/data/shipping'
 import { useAuth } from '~/composables/useAuth'
+import { useRealtimeShipments } from '~/composables/useRealtimeShipments'
 import type { PeriodOption } from '~/components/DateRangeFilter.vue'
 
 useSeoMeta({
@@ -38,7 +39,7 @@ const allStatuses: ShipmentStatus[] = [
   'returned',
 ]
 
-async function loadShipments() {
+async function loadShipments(silent = false) {
   const params: Record<string, string> = { period: period.value }
   if (period.value === 'custom') {
     params.from = fromDate.value
@@ -46,10 +47,37 @@ async function loadShipments() {
   }
   if (statusFilter.value !== 'all') params.status = statusFilter.value
   if (search.value.trim()) params.q = search.value.trim()
-  const res = await $fetch<{ shipments: any[] }>('/api/shipments', { params })
+  const res = await $fetch<{ shipments: any[] }>('/api/shipments', {
+    params,
+    headers: silent ? { 'x-silent-loader': '1' } : undefined,
+  })
   shipments.value = res.shipments || []
-  currentPage.value = 1
+  if (!silent) currentPage.value = 1
 }
+
+const { isLive } = useRealtimeShipments(() => {
+  if (user.value && !editTarget.value) {
+    loadShipments(true)
+  }
+})
+
+async function inlinePatch(s: any, payload: Record<string, any>, label: string) {
+  await $fetch(`/api/shipments/${s.id}`, {
+    method: 'PATCH',
+    headers: { 'x-silent-loader': '1' },
+    body: payload,
+  })
+  Object.assign(s, payload)
+  toast.value = `تم تحديث ${label} للشحنة ${s.trackingNumber || s.tracking_number}`
+  setTimeout(() => (toast.value = ''), 2500)
+}
+
+const agentPresets = [
+  'وكيل المحافظات (Speedaf)',
+  'مندوب الإسكندرية المباشر',
+  'كابتن إسلام حسن (مندوب مباشر)',
+  'كابتن محمود عادل (مندوب مباشر)',
+]
 
 watch([period, fromDate, toDate, statusFilter], () => {
   if (user.value) loadShipments()
@@ -124,13 +152,19 @@ function getGovName(id: string) {
 <template>
   <DashboardShell mode="admin" title="إدارة الشحنات والمندوبين" subtitle="متابعة الأوردرات، تعيين المندوب، وتحديث الحالات يدوياً أو تلقائياً">
     <template #actions>
-      <button
-        type="button"
-        class="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-blue-500"
-        @click="syncExternal"
-      >
-        مزامنة تلقائية (Speedaf)
-      </button>
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+          <span class="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+          <span>{{ isLive ? 'مزامنة لايف (Realtime)' : 'تحديث تلقائي' }}</span>
+        </span>
+        <button
+          type="button"
+          class="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-blue-500"
+          @click="syncExternal"
+        >
+          مزامنة تلقائية (Speedaf)
+        </button>
+      </div>
     </template>
 
     <div v-if="toast" class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-2xl bg-navy-950 px-5 py-3 text-sm font-bold text-white shadow-2xl">
@@ -187,30 +221,63 @@ function getGovName(id: string) {
                 {{ s.isPacked || s.is_packed ? `تم المسح (${s.scanCount || s.scan_count || 1})` : 'لم يُمسح بعد' }}
               </span>
             </td>
-            <td class="px-5 py-4">
-              <div class="text-base font-bold text-slate-900 dark:text-white">{{ s.recipientName || s.recipient_name }}</div>
-              <div class="mt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <td class="px-4 py-3.5">
+              <input
+                :value="s.recipientName || s.recipient_name"
+                type="text"
+                class="w-full min-w-[140px] rounded-lg border border-transparent bg-transparent px-2 py-1 text-sm font-extrabold text-slate-900 transition hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:outline-none dark:text-white dark:hover:border-slate-700 dark:focus:bg-navy-950"
+                @change="inlinePatch(s, { recipientName: ($event.target as HTMLInputElement).value }, 'اسم العميل')"
+              />
+              <div class="mt-0.5 px-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
                 {{ s.senderName || s.sender_name }} ← {{ getGovName(s.toGovId || s.to_gov_id) }}
               </div>
             </td>
-            <td class="px-5 py-4">
-              <div class="font-bold text-slate-900 dark:text-white">
-                {{ s.courierName || s.courier_name || 'غير معين' }}
-              </div>
-              <div dir="ltr" class="mt-0.5 text-right font-mono text-xs font-bold text-blue-600 dark:text-blue-400">
+            <td class="px-4 py-3.5">
+              <input
+                :value="s.courierName || s.courier_name || ''"
+                list="agents-datalist"
+                type="text"
+                placeholder="حدد الوكيل أو المندوب"
+                class="w-full min-w-[165px] rounded-lg border border-transparent bg-transparent px-2 py-1 text-xs font-extrabold text-slate-900 transition hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:outline-none dark:text-white dark:hover:border-slate-700 dark:focus:bg-navy-950"
+                @change="inlinePatch(s, { courierName: ($event.target as HTMLInputElement).value }, 'الوكيل / المندوب')"
+              />
+              <div dir="ltr" class="mt-0.5 px-2 text-right font-mono text-xs font-bold text-blue-600 dark:text-blue-400">
                 {{ s.courierPhone || s.courier_phone || '—' }}
               </div>
             </td>
-            <td class="px-5 py-4">
-              <span class="inline-block rounded-full border px-3 py-1 text-xs font-extrabold" :class="SHIPMENT_STATUS_META[(s.status as ShipmentStatus)]?.badgeClass">
-                {{ SHIPMENT_STATUS_META[(s.status as ShipmentStatus)]?.label }}
-              </span>
-              <div v-if="s.statusNote || s.status_note" class="mt-1.5 max-w-[240px] text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <td class="px-4 py-3.5">
+              <select
+                :value="s.status"
+                class="rounded-xl border px-3 py-1.5 text-xs font-extrabold outline-none transition"
+                :class="SHIPMENT_STATUS_META[(s.status as ShipmentStatus)]?.badgeClass"
+                @change="inlinePatch(s, { status: ($event.target as HTMLSelectElement).value }, 'الحالة')"
+              >
+                <option
+                  v-for="st in allStatuses"
+                  :key="st"
+                  :value="st"
+                  class="bg-white text-slate-900 dark:bg-navy-950 dark:text-white"
+                >
+                  {{ SHIPMENT_STATUS_META[st].label }}
+                </option>
+              </select>
+              <div v-if="s.statusNote || s.status_note" class="mt-1.5 max-w-[230px] text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {{ s.statusNote || s.status_note }}
               </div>
             </td>
-            <td class="px-5 py-4 text-base font-extrabold text-emerald-600 dark:text-emerald-400">
-              {{ s.codAmount ?? s.cod_amount }} ج.م
+            <td class="px-4 py-3.5">
+              <div class="flex items-center gap-1">
+                <input
+                  :value="s.codAmount ?? s.cod_amount"
+                  type="number"
+                  min="0"
+                  step="5"
+                  dir="ltr"
+                  class="w-20 rounded-lg border border-transparent bg-transparent px-2 py-1 text-left font-mono text-sm font-extrabold text-emerald-600 transition hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:outline-none dark:text-emerald-400 dark:hover:border-slate-700 dark:focus:bg-navy-950"
+                  @change="inlinePatch(s, { codAmount: Number(($event.target as HTMLInputElement).value) }, 'سعر التحصيل')"
+                />
+                <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">ج.م</span>
+              </div>
             </td>
             <td class="px-5 py-4">
               <div class="flex items-center gap-2">
@@ -298,6 +365,10 @@ function getGovName(id: string) {
         </div>
       </div>
 
-      <WaybillQrModal :shipment="waybillShipment" @close="waybillShipment = null" />
+      <datalist id="agents-datalist">
+      <option v-for="ag in agentPresets" :key="ag" :value="ag" />
+    </datalist>
+
+    <WaybillQrModal :shipment="waybillShipment" @close="waybillShipment = null" />
   </DashboardShell>
 </template>

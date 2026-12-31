@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { EGYPT_GOVERNORATES, SERVICE_TYPES, SHIPMENT_STATUS_META, type ServiceType, type ShipmentStatus } from '~/data/shipping'
 import { useAuth } from '~/composables/useAuth'
+import { useRealtimeShipments } from '~/composables/useRealtimeShipments'
 import type { PeriodOption } from '~/components/DateRangeFilter.vue'
 
 useSeoMeta({
@@ -35,16 +36,23 @@ const form = reactive({
   pickupDate: '2026-12-26',
 })
 
-async function loadShipments() {
+async function loadShipments(silent = false) {
   const params: Record<string, string> = { period: period.value }
   if (period.value === 'custom') {
     params.from = fromDate.value
     params.to = toDate.value
   }
-  const res = await $fetch<{ shipments: any[] }>('/api/shipments', { params })
+  const res = await $fetch<{ shipments: any[] }>('/api/shipments', {
+    params,
+    headers: silent ? { 'x-silent-loader': '1' } : undefined,
+  })
   shipments.value = res.shipments || []
-  currentPage.value = 1
+  if (!silent) currentPage.value = 1
 }
+
+useRealtimeShipments(() => {
+  if (user.value) loadShipments(true)
+})
 
 watch([period, fromDate, toDate], () => {
   if (user.value) loadShipments()

@@ -13,6 +13,8 @@ export default defineEventHandler(async (event) => {
     statusNote?: string
     courierName?: string
     courierPhone?: string
+    recipientName?: string
+    codAmount?: number
     settlementStatus?: 'pending' | 'settled'
     followUpNote?: string
     returnPaidByRecipient?: boolean
@@ -43,6 +45,12 @@ export default defineEventHandler(async (event) => {
     if (typeof computedNote === 'string') patch.status_note = computedNote
     if (typeof body.courierName === 'string') patch.courier_name = body.courierName
     if (typeof body.courierPhone === 'string') patch.courier_phone = body.courierPhone
+    if (typeof body.recipientName === 'string' && body.recipientName.trim()) {
+      patch.recipient_name = body.recipientName.trim()
+    }
+    if (typeof body.codAmount === 'number' && !Number.isNaN(body.codAmount)) {
+      patch.cod_amount = Math.max(0, body.codAmount)
+    }
     if (body.settlementStatus) patch.settlement_status = body.settlementStatus
 
     const { data, error } = await supabase
@@ -86,6 +94,12 @@ export default defineEventHandler(async (event) => {
 
   if (typeof body.courierName === 'string') updated.courierName = body.courierName.trim()
   if (typeof body.courierPhone === 'string') updated.courierPhone = body.courierPhone.trim()
+  if (typeof body.recipientName === 'string' && body.recipientName.trim()) {
+    updated.recipientName = body.recipientName.trim()
+  }
+  if (typeof body.codAmount === 'number' && !Number.isNaN(body.codAmount)) {
+    updated.codAmount = Math.max(0, body.codAmount)
+  }
   if (body.settlementStatus) updated.settlementStatus = body.settlementStatus
 
   if (body.status) {
