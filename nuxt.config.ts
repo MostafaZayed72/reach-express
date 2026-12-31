@@ -28,8 +28,8 @@ export default defineNuxtConfig({
 
   colorMode: {
     classSuffix: '',
-    preference: 'system',
-    fallback: 'dark',
+    preference: 'light',
+    fallback: 'light',
   },
 
   css: ['~/assets/css/main.css'],
