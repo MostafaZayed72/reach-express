@@ -55,8 +55,31 @@ async function loadShipments(silent = false) {
   if (!silent) currentPage.value = 1
 }
 
+const editingCell = ref<{ id: string; field: 'recipientName' | 'courierName' | 'codAmount' } | null>(null)
+const editingValue = ref<string | number>('')
+
+function startCellEdit(s: any, field: 'recipientName' | 'courierName' | 'codAmount') {
+  editingCell.value = { id: s.id, field }
+  if (field === 'recipientName') editingValue.value = s.recipientName || s.recipient_name || ''
+  else if (field === 'courierName') editingValue.value = s.courierName || s.courier_name || ''
+  else editingValue.value = Number(s.codAmount ?? s.cod_amount ?? 0)
+}
+
+async function commitCellEdit(s: any) {
+  if (!editingCell.value || editingCell.value.id !== s.id) return
+  const field = editingCell.value.field
+  if (field === 'recipientName') {
+    await inlinePatch(s, { recipientName: String(editingValue.value) }, 'اسم العميل')
+  } else if (field === 'courierName') {
+    await inlinePatch(s, { courierName: String(editingValue.value) }, 'الوكيل / المندوب')
+  } else if (field === 'codAmount') {
+    await inlinePatch(s, { codAmount: Number(editingValue.value) }, 'سعر التحصيل')
+  }
+  editingCell.value = null
+}
+
 const { isLive } = useRealtimeShipments(() => {
-  if (user.value && !editTarget.value) {
+  if (user.value && !editTarget.value && !editingCell.value) {
     loadShipments(true)
   }
 })
@@ -222,26 +245,59 @@ function getGovName(id: string) {
               </span>
             </td>
             <td class="px-4 py-3.5">
-              <input
-                :value="s.recipientName || s.recipient_name"
-                type="text"
-                class="w-full min-w-[140px] rounded-lg border border-transparent bg-transparent px-2 py-1 text-sm font-extrabold text-slate-900 transition hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:outline-none dark:text-white dark:hover:border-slate-700 dark:focus:bg-navy-950"
-                @change="inlinePatch(s, { recipientName: ($event.target as HTMLInputElement).value }, 'اسم العميل')"
-              />
-              <div class="mt-0.5 px-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <div v-if="editingCell?.id === s.id && editingCell.field === 'recipientName'" class="flex items-center gap-1.5">
+                <input
+                  v-model="editingValue"
+                  type="text"
+                  autofocus
+                  class="w-full min-w-[140px] rounded-lg border border-blue-500 bg-white px-2.5 py-1 text-sm font-bold text-slate-900 outline-none dark:bg-navy-950 dark:text-white"
+                  @keyup.enter="commitCellEdit(s)"
+                  @keyup.escape="editingCell = null"
+                />
+                <button type="button" class="rounded-lg bg-emerald-500 px-2 py-1 text-xs font-bold text-white" @click="commitCellEdit(s)">✓</button>
+                <button type="button" class="rounded-lg bg-slate-200 px-2 py-1 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200" @click="editingCell = null">✕</button>
+              </div>
+              <div v-else class="flex items-center gap-1.5">
+                <span class="text-sm font-extrabold text-slate-900 dark:text-white">{{ s.recipientName || s.recipient_name }}</span>
+                <button
+                  type="button"
+                  title="تعديل اسم العميل"
+                  class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-orange-500/15 hover:text-orange-600 dark:hover:text-orange-400"
+                  @click="startCellEdit(s, 'recipientName')"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+              </div>
+              <div class="mt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
                 {{ s.senderName || s.sender_name }} ← {{ getGovName(s.toGovId || s.to_gov_id) }}
               </div>
             </td>
             <td class="px-4 py-3.5">
-              <input
-                :value="s.courierName || s.courier_name || ''"
-                list="agents-datalist"
-                type="text"
-                placeholder="حدد الوكيل أو المندوب"
-                class="w-full min-w-[165px] rounded-lg border border-transparent bg-transparent px-2 py-1 text-xs font-extrabold text-slate-900 transition hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:outline-none dark:text-white dark:hover:border-slate-700 dark:focus:bg-navy-950"
-                @change="inlinePatch(s, { courierName: ($event.target as HTMLInputElement).value }, 'الوكيل / المندوب')"
-              />
-              <div dir="ltr" class="mt-0.5 px-2 text-right font-mono text-xs font-bold text-blue-600 dark:text-blue-400">
+              <div v-if="editingCell?.id === s.id && editingCell.field === 'courierName'" class="flex items-center gap-1.5">
+                <input
+                  v-model="editingValue"
+                  list="agents-datalist"
+                  type="text"
+                  autofocus
+                  class="w-full min-w-[155px] rounded-lg border border-blue-500 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 outline-none dark:bg-navy-950 dark:text-white"
+                  @keyup.enter="commitCellEdit(s)"
+                  @keyup.escape="editingCell = null"
+                />
+                <button type="button" class="rounded-lg bg-emerald-500 px-2 py-1 text-xs font-bold text-white" @click="commitCellEdit(s)">✓</button>
+                <button type="button" class="rounded-lg bg-slate-200 px-2 py-1 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200" @click="editingCell = null">✕</button>
+              </div>
+              <div v-else class="flex items-center gap-1.5">
+                <span class="text-xs font-extrabold text-slate-900 dark:text-white">{{ s.courierName || s.courier_name || 'غير معين' }}</span>
+                <button
+                  type="button"
+                  title="تعديل الوكيل أو المندوب"
+                  class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-orange-500/15 hover:text-orange-600 dark:hover:text-orange-400"
+                  @click="startCellEdit(s, 'courierName')"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+              </div>
+              <div dir="ltr" class="mt-0.5 text-right font-mono text-xs font-bold text-blue-600 dark:text-blue-400">
                 {{ s.courierPhone || s.courier_phone || '—' }}
               </div>
             </td>
@@ -266,17 +322,39 @@ function getGovName(id: string) {
               </div>
             </td>
             <td class="px-4 py-3.5">
-              <div class="flex items-center gap-1">
+              <div v-if="editingCell?.id === s.id && editingCell.field === 'codAmount'" class="flex items-center gap-1.5">
                 <input
-                  :value="s.codAmount ?? s.cod_amount"
+                  v-model.number="editingValue"
                   type="number"
                   min="0"
                   step="5"
                   dir="ltr"
-                  class="w-20 rounded-lg border border-transparent bg-transparent px-2 py-1 text-left font-mono text-sm font-extrabold text-emerald-600 transition hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:outline-none dark:text-emerald-400 dark:hover:border-slate-700 dark:focus:bg-navy-950"
-                  @change="inlinePatch(s, { codAmount: Number(($event.target as HTMLInputElement).value) }, 'سعر التحصيل')"
+                  autofocus
+                  style="font-family: ui-sans-serif, system-ui, sans-serif"
+                  class="w-20 rounded-lg border border-blue-500 bg-white px-2 py-1 text-left text-sm font-extrabold text-slate-900 outline-none dark:bg-navy-950 dark:text-white"
+                  @keyup.enter="commitCellEdit(s)"
+                  @keyup.escape="editingCell = null"
                 />
-                <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">ج.م</span>
+                <button type="button" class="rounded-lg bg-emerald-500 px-2 py-1 text-xs font-bold text-white" @click="commitCellEdit(s)">✓</button>
+                <button type="button" class="rounded-lg bg-slate-200 px-2 py-1 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200" @click="editingCell = null">✕</button>
+              </div>
+              <div v-else class="flex items-center gap-1.5">
+                <span
+                  dir="ltr"
+                  style="font-family: ui-sans-serif, system-ui, sans-serif"
+                  class="text-base font-extrabold text-emerald-600 dark:text-emerald-400"
+                >
+                  {{ Number(s.codAmount ?? s.cod_amount ?? 0).toLocaleString('en-US') }}
+                </span>
+                <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">EGP</span>
+                <button
+                  type="button"
+                  title="تعديل سعر التحصيل"
+                  class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-orange-500/15 hover:text-orange-600 dark:hover:text-orange-400"
+                  @click="startCellEdit(s, 'codAmount')"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
               </div>
             </td>
             <td class="px-5 py-4">
