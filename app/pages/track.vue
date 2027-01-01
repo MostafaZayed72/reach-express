@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const route = useRoute()
-const initialCode = computed(() => String(route.query.code || 'RE-849201'))
+const initialCode = computed(() => String(route.query.code || 'EG021113636268'))
 
 useSeoMeta({
   title: 'تتبع الشحنة | Reach Express ريتش إكسبريس',

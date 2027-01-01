@@ -6,7 +6,7 @@ const props = withDefaults(
   defineProps<{
     initialCode?: string
   }>(),
-  { initialCode: 'RE-849201' }
+  { initialCode: 'EG021113636268' }
 )
 
 const { shipments, findByTracking } = useShipments()

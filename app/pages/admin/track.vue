@@ -9,7 +9,7 @@ useSeoMeta({
 
 const route = useRoute()
 const { user, fetchMe } = useAuth()
-const initialCode = computed(() => String(route.query.code || 'RE-849201'))
+const initialCode = computed(() => String(route.query.code || 'EG021113636268'))
 
 onMounted(async () => {
   await fetchMe()
