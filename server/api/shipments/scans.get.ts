@@ -24,7 +24,7 @@ export default defineEventHandler(async (event) => {
       scannedBy: row.scanned_by,
       isDuplicate: Boolean(row.is_duplicate),
       scanDate: row.scan_date,
-      timestamp: String(row.created_at).slice(0, 19).replace('T', ' '),
+      timestamp: new Date(String(row.created_at)).toLocaleString('sv-SE', { timeZone: 'Africa/Cairo' }),
       recipientName: (row.shipments as { recipient_name?: string } | null)?.recipient_name || '',
       senderName: (row.shipments as { sender_name?: string } | null)?.sender_name || '',
     }))
