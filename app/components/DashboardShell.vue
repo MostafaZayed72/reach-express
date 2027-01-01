@@ -124,11 +124,6 @@ const navItems = computed(() => (props.mode === 'admin' ? adminLinks.value : mer
 
         <!-- Sidebar Footer -->
         <div class="border-t border-slate-200 p-3 dark:border-slate-800">
-          <div v-if="!collapsed && mode === 'admin'" class="mb-2.5 rounded-xl px-3 py-2 text-xs font-bold"
-            :class="dbMode === 'supabase' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'"
-          >
-            {{ dbMode === 'supabase' ? 'متصل بقاعدة بيانات Supabase' : 'تشغيل تجريبي (بانتظار Supabase)' }}
-          </div>
           <button
             type="button"
             class="flex w-full items-center justify-center gap-2 rounded-xl bg-rose-500/15 px-3 py-2.5 text-sm font-bold text-rose-700 transition hover:bg-rose-500/25 dark:text-rose-300"
