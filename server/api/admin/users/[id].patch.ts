@@ -11,6 +11,7 @@ export default defineEventHandler(async (event) => {
   const body = await readBody<{
     isActive?: boolean
     role?: UserRole
+    governorateId?: string
     permissions?: string[]
     balance?: number
     customShippingFee?: number | null
@@ -22,6 +23,9 @@ export default defineEventHandler(async (event) => {
     const patch: Record<string, unknown> = {}
     if (typeof body.isActive === 'boolean') patch.is_active = body.isActive
     if (body.role) patch.role = body.role
+    if (typeof body.governorateId === 'string' && body.governorateId.trim()) {
+      patch.governorate_id = body.governorateId.trim()
+    }
     if (Array.isArray(body.permissions)) patch.permissions = body.permissions
     if (typeof body.balance === 'number') patch.balance = body.balance
     if (body.customShippingFee !== undefined || body.shippingRates !== undefined) {
@@ -73,6 +77,7 @@ export default defineEventHandler(async (event) => {
     ...target,
     isActive: typeof body.isActive === 'boolean' ? body.isActive : target.isActive,
     role: body.role || target.role,
+    governorateId: body.governorateId || target.governorateId,
     permissions: nextPerms,
     balance: typeof body.balance === 'number' ? body.balance : target.balance,
   }

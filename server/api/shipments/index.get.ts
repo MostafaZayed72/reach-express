@@ -147,8 +147,10 @@ export default defineEventHandler(async (event) => {
       .range(0, 999)
     if (user.role === 'merchant') {
       q = q.eq('merchant_id', user.id)
-    } else if (merchantFilter) {
-      q = q.eq('merchant_id', merchantFilter)
+    } else {
+      const branchGov = user.governorateId || 'alexandria'
+      q = q.eq('from_gov_id', branchGov)
+      if (merchantFilter) q = q.eq('merchant_id', merchantFilter)
     }
     if (bounds) {
       q = q.gte('pickup_date', bounds.start).lte('pickup_date', bounds.end)
@@ -171,8 +173,10 @@ export default defineEventHandler(async (event) => {
 
   if (user.role === 'merchant') {
     list = list.filter((s) => s.merchantId === user.id)
-  } else if (merchantFilter) {
-    list = list.filter((s) => s.merchantId === merchantFilter)
+  } else {
+    const branchGov = user.governorateId || 'alexandria'
+    list = list.filter((s) => s.fromGovId === branchGov)
+    if (merchantFilter) list = list.filter((s) => s.merchantId === merchantFilter)
   }
 
   if (bounds) {

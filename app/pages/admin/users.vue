@@ -24,6 +24,7 @@ const form = reactive({
   phone: '',
   password: '',
   role: 'merchant' as 'merchant' | 'staff' | 'super_admin',
+  governorateId: 'alexandria',
   balance: 0,
   shippingRates: {
     alexandria: null as number | null,
@@ -108,6 +109,17 @@ async function changeRole(u: any, event: Event) {
   setTimeout(() => (toast.value = ''), 3000)
   await loadUsers()
 }
+
+async function changeBranch(u: any, event: Event) {
+  const governorateId = (event.target as HTMLSelectElement).value
+  await $fetch(`/api/admin/users/${u.id}`, {
+    method: 'PATCH',
+    body: { governorateId },
+  })
+  u.governorateId = governorateId
+  toast.value = `تم تحديد فرع الحساب إلى ${governorateId === 'nasr_city' ? 'القاهرة (مدينة نصر)' : 'الإسكندرية'}`
+  setTimeout(() => (toast.value = ''), 3000)
+}
 </script>
 
 <template>
@@ -149,15 +161,26 @@ async function changeRole(u: any, event: Event) {
               <div dir="ltr" class="text-right font-mono text-xs font-bold text-slate-600 dark:text-slate-300">{{ u.phone }}</div>
             </td>
             <td class="px-5 py-4">
-              <select
-                :value="u.role"
-                class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold dark:border-slate-700 dark:bg-navy-950 dark:text-white"
-                @change="changeRole(u, $event)"
-              >
-                <option value="merchant">تاجر (Merchant)</option>
-                <option value="staff">موظف تشغيل (Staff)</option>
-                <option value="super_admin">أدمن رئيسي (Super Admin)</option>
-              </select>
+              <div class="space-y-1.5">
+                <select
+                  :value="u.role"
+                  class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold dark:border-slate-700 dark:bg-navy-950 dark:text-white"
+                  @change="changeRole(u, $event)"
+                >
+                  <option value="merchant">تاجر (Merchant)</option>
+                  <option value="staff">موظف تشغيل (Staff)</option>
+                  <option value="super_admin">أدمن رئيسي (Super Admin)</option>
+                </select>
+                <select
+                  v-if="u.role !== 'merchant'"
+                  :value="u.governorateId || 'alexandria'"
+                  class="block rounded-xl border border-blue-500/30 bg-blue-500/5 px-3 py-1.5 text-[11px] font-extrabold text-blue-700 dark:text-blue-300"
+                  @change="changeBranch(u, $event)"
+                >
+                  <option value="alexandria">فرع الإسكندرية</option>
+                  <option value="nasr_city">فرع القاهرة (مدينة نصر)</option>
+                </select>
+              </div>
             </td>
             <td class="px-5 py-4">
               <div v-if="u.role !== 'merchant'" class="text-xs font-bold text-slate-400">—</div>
@@ -245,6 +268,13 @@ async function changeRole(u: any, event: Event) {
                 <option value="merchant">تاجر (Merchant)</option>
                 <option value="staff">موظف تشغيل (Staff)</option>
                 <option value="super_admin">أدمن رئيسي</option>
+              </select>
+            </div>
+            <div v-if="form.role !== 'merchant'">
+              <label class="mb-1 block text-xs font-bold text-slate-500">فرع الحساب (عزل الأوردرات):</label>
+              <select v-model="form.governorateId" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-bold dark:border-slate-700 dark:bg-navy-950 dark:text-white">
+                <option value="alexandria">فرع الإسكندرية</option>
+                <option value="nasr_city">فرع القاهرة (مدينة نصر)</option>
               </select>
             </div>
             <div v-if="form.role === 'merchant'" class="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-navy-950/60">

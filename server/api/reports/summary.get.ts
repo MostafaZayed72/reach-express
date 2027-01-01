@@ -75,8 +75,13 @@ export default defineEventHandler(async (event) => {
     let page = 0
     while (page < 10) {
       let q = supabase.from('shipments').select('status, cod_amount, shipping_fee, agent_cost, is_external_agent, settlement_status, pickup_date, to_gov_id, sender_name, status_note')
-      if (user.role === 'merchant') q = q.eq('merchant_id', user.id)
-      else if (merchantFilter) q = q.eq('merchant_id', merchantFilter)
+      if (user.role === 'merchant') {
+        q = q.eq('merchant_id', user.id)
+      } else {
+        const branchGov = user.governorateId || 'alexandria'
+        q = q.eq('from_gov_id', branchGov)
+        if (merchantFilter) q = q.eq('merchant_id', merchantFilter)
+      }
       if (bounds) q = q.gte('pickup_date', bounds.start).lte('pickup_date', bounds.end)
       const { data: chunk } = await q.range(page * 1000, page * 1000 + 999)
       if (!chunk || chunk.length === 0) break
@@ -118,8 +123,13 @@ export default defineEventHandler(async (event) => {
   } else {
     const db = getMemoryDb()
     let list = [...db.shipments]
-    if (user.role === 'merchant') list = list.filter((s) => s.merchantId === user.id)
-    else if (merchantFilter) list = list.filter((s) => s.merchantId === merchantFilter)
+    if (user.role === 'merchant') {
+      list = list.filter((s) => s.merchantId === user.id)
+    } else {
+      const branchGov = user.governorateId || 'alexandria'
+      list = list.filter((s) => s.fromGovId === branchGov)
+      if (merchantFilter) list = list.filter((s) => s.merchantId === merchantFilter)
+    }
     if (bounds) list = list.filter((s) => s.pickupDate >= bounds.start && s.pickupDate <= bounds.end)
 
     rows = list.map((s) => ({

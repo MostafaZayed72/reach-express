@@ -153,6 +153,16 @@ watch([period, fromDate, toDate, statusFilter], () => {
   if (user.value) loadShipments()
 })
 
+watch(
+  () => route.query.status,
+  (val) => {
+    const next = val ? String(val) : 'all'
+    if (statusFilter.value !== next) {
+      statusFilter.value = next
+    }
+  }
+)
+
 onMounted(async () => {
   await fetchMe()
   if (!user.value || user.value.role === 'merchant') return navigateTo('/login')
