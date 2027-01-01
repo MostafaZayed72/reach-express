@@ -311,6 +311,32 @@ function exportSpeedafExcel() {
   toast.value = `تم تصدير ${filtered.value.length} شحنة لشيت سبيداف بنجاح`
   setTimeout(() => (toast.value = ''), 3500)
 }
+
+async function handleSpeedafExcelImport(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  try {
+    const items = await parseSpeedafExcelFile(file)
+    if (!items.length) {
+      toast.value = 'لم يتم العثور على أوردرات صالحة داخل ملف الإكسيل'
+      setTimeout(() => (toast.value = ''), 3500)
+      return
+    }
+    const res = await $fetch<{ shipments: any[] }>('/api/shipments', {
+      method: 'POST',
+      body: { items },
+    })
+    toast.value = `تم استيراد ${res.shipments?.length || items.length} أوردر من شيت سبيداف بنجاح`
+    setTimeout(() => (toast.value = ''), 4000)
+    await loadShipments()
+  } catch {
+    toast.value = 'تعذر قراءة ملف الإكسيل، تأكد من صيغة الملف وترتيب الأعمدة'
+    setTimeout(() => (toast.value = ''), 4000)
+  } finally {
+    input.value = ''
+  }
+}
 </script>
 
 <template>
@@ -321,6 +347,10 @@ function exportSpeedafExcel() {
           <span class="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
           <span>{{ isLive ? 'مزامنة لايف' : 'تحديث تلقائي' }}</span>
         </span>
+        <label class="cursor-pointer rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-500/20 sm:px-4 sm:py-2.5 sm:text-sm dark:text-emerald-300">
+          <span>استيراد شيت Speedaf (Excel)</span>
+          <input type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="handleSpeedafExcelImport" />
+        </label>
         <button
           type="button"
           class="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-500 sm:px-4 sm:py-2.5 sm:text-sm"

@@ -46,12 +46,31 @@ export function extractShipmentCategory(description?: string): string {
   return 'أخرى'
 }
 
+export interface MerchantShippingRates {
+  alexandria: number | null
+  cairoGiza: number | null
+  delta: number | null
+}
+
+function parseFeeTag(permissions: string[], prefix: string): number | null {
+  const tag = permissions.find((p) => typeof p === 'string' && p.startsWith(prefix))
+  if (!tag) return null
+  const val = Number(tag.slice(prefix.length))
+  return Number.isFinite(val) && val > 0 ? val : null
+}
+
 export function getCustomShippingFee(permissions?: string[]): number | null {
   if (!Array.isArray(permissions)) return null
-  const tag = permissions.find((p) => typeof p === 'string' && p.startsWith('shipping_fee:'))
-  if (!tag) return null
-  const val = Number(tag.split(':')[1])
-  return Number.isFinite(val) && val > 0 ? val : null
+  return parseFeeTag(permissions, 'shipping_fee:')
+}
+
+export function getMerchantShippingRates(permissions?: string[]): MerchantShippingRates {
+  if (!Array.isArray(permissions)) return { alexandria: null, cairoGiza: null, delta: null }
+  return {
+    alexandria: parseFeeTag(permissions, 'shipping_fee_alex:'),
+    cairoGiza: parseFeeTag(permissions, 'shipping_fee_cairo:'),
+    delta: parseFeeTag(permissions, 'shipping_fee_delta:'),
+  }
 }
 
 export function applyCustomShippingFee(permissions: string[] = [], fee: number | null | undefined): string[] {
@@ -60,6 +79,52 @@ export function applyCustomShippingFee(permissions: string[] = [], fee: number |
     cleaned.push(`shipping_fee:${Math.round(fee)}`)
   }
   return cleaned
+}
+
+export function applyMerchantShippingRates(
+  permissions: string[] = [],
+  rates: Partial<MerchantShippingRates> | null | undefined,
+): string[] {
+  const cleaned = permissions.filter(
+    (p) =>
+      typeof p === 'string' &&
+      !p.startsWith('shipping_fee_alex:') &&
+      !p.startsWith('shipping_fee_cairo:') &&
+      !p.startsWith('shipping_fee_delta:')
+  )
+  if (!rates) return cleaned
+  if (typeof rates.alexandria === 'number' && Number.isFinite(rates.alexandria) && rates.alexandria > 0) {
+    cleaned.push(`shipping_fee_alex:${Math.round(rates.alexandria)}`)
+  }
+  if (typeof rates.cairoGiza === 'number' && Number.isFinite(rates.cairoGiza) && rates.cairoGiza > 0) {
+    cleaned.push(`shipping_fee_cairo:${Math.round(rates.cairoGiza)}`)
+  }
+  if (typeof rates.delta === 'number' && Number.isFinite(rates.delta) && rates.delta > 0) {
+    cleaned.push(`shipping_fee_delta:${Math.round(rates.delta)}`)
+  }
+  return cleaned
+}
+
+const DELTA_GOV_IDS = new Set([
+  'qalyubia',
+  'dakahlia',
+  'gharbia',
+  'sharqia',
+  'monufia',
+  'beheira',
+  'kafr_el_sheikh',
+  'damietta',
+  'port_said',
+  'ismailia',
+  'suez',
+])
+
+export function resolveMerchantRateForGov(permissions: string[] | undefined, toGovId: string): number | null {
+  const rates = getMerchantShippingRates(permissions)
+  if (toGovId === 'alexandria' && rates.alexandria) return rates.alexandria
+  if ((toGovId === 'cairo' || toGovId === 'giza') && rates.cairoGiza) return rates.cairoGiza
+  if (DELTA_GOV_IDS.has(toGovId) && rates.delta) return rates.delta
+  return getCustomShippingFee(permissions)
 }
 
 export type SettlementStatus = 'pending' | 'settled'

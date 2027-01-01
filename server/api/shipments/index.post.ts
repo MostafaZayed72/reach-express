@@ -1,7 +1,7 @@
 import { requireAuth } from '../../utils/auth'
 import { getMemoryDb, type ServerShipment } from '../../utils/store'
 import { getSupabaseAdmin } from '../../utils/supabase'
-import { EGYPT_GOVERNORATES, SERVICE_TYPES, formatPackageWithCategory, getCustomShippingFee, type ServiceType } from '~/data/shipping'
+import { EGYPT_GOVERNORATES, SERVICE_TYPES, formatPackageWithCategory, resolveMerchantRateForGov, type ServiceType } from '~/data/shipping'
 
 function calcQuote(fromGovId: string, toGovId: string, weightKg: number, serviceType: ServiceType, codAmount: number) {
   const toGov = EGYPT_GOVERNORATES.find((g) => g.id === toGovId) || EGYPT_GOVERNORATES[1]
@@ -22,6 +22,7 @@ export default defineEventHandler(async (event) => {
   const user = requireAuth(event, ['super_admin', 'staff', 'merchant'])
   const body = await readBody<{
     items?: Array<{
+      trackingNumber?: string
       senderName?: string
       senderPhone?: string
       recipientName: string
@@ -31,6 +32,7 @@ export default defineEventHandler(async (event) => {
       address: string
       category?: string
       packageDescription?: string
+      statusNote?: string
       weightKg?: number
       serviceType?: ServiceType
       codAmount?: number
@@ -54,38 +56,43 @@ export default defineEventHandler(async (event) => {
   const created: ServerShipment[] = []
   const db = getMemoryDb()
   const supabase = getSupabaseAdmin()
-  const merchantFeeCache = new Map<string, number | null>()
+  const merchantPermsCache = new Map<string, string[]>()
 
-  async function resolveMerchantCustomFee(mId: string): Promise<number | null> {
-    if (merchantFeeCache.has(mId)) return merchantFeeCache.get(mId) ?? null
-    let fee: number | null = null
+  async function resolveMerchantPermissions(mId: string): Promise<string[]> {
+    if (merchantPermsCache.has(mId)) return merchantPermsCache.get(mId) ?? []
+    let perms: string[] = []
     if (supabase) {
       const { data: prof } = await supabase.from('profiles').select('permissions').eq('id', mId).maybeSingle()
-      fee = getCustomShippingFee(Array.isArray(prof?.permissions) ? prof.permissions : [])
+      perms = Array.isArray(prof?.permissions) ? prof.permissions : []
     } else {
       const u = db.users.find((x) => x.id === mId)
-      fee = getCustomShippingFee(u?.permissions)
+      perms = Array.isArray(u?.permissions) ? u.permissions : []
     }
-    merchantFeeCache.set(mId, fee)
-    return fee
+    merchantPermsCache.set(mId, perms)
+    return perms
   }
 
   for (const item of items) {
-    const fromGovId = item.fromGovId || 'alexandria'
+    const defaultFromGov = user.role !== 'merchant' && user.governorateId ? user.governorateId : 'alexandria'
+    const fromGovId = item.fromGovId || defaultFromGov
     const toGovId = item.toGovId || 'cairo'
     const weightKg = Number(item.weightKg) || 2
     const serviceType: ServiceType = item.serviceType || 'standard'
     const codAmount = Number(item.codAmount) || 0
     const quote = calcQuote(fromGovId, toGovId, weightKg, serviceType, codAmount)
 
-    const trackingNumber = `RE-${Math.floor(100000 + Math.random() * 899999)}`
+    const trackingNumber =
+      user.role !== 'merchant' && item.trackingNumber?.trim()
+        ? item.trackingNumber.trim().toUpperCase()
+        : `RE-${Math.floor(100000 + Math.random() * 899999)}`
     const pickupDate = item.pickupDate || todayStr
     const expDt = new Date(pickupDate)
     expDt.setDate(expDt.getDate() + (serviceType === 'express' ? 1 : 2))
     const expectedDeliveryDate = expDt.toISOString().slice(0, 10)
 
     const merchantId = user.role === 'merchant' ? user.id : item.merchantId || user.id
-    const merchantCustomFee = await resolveMerchantCustomFee(merchantId)
+    const merchantPerms = await resolveMerchantPermissions(merchantId)
+    const merchantCustomFee = resolveMerchantRateForGov(merchantPerms, toGovId)
     const finalShippingFee =
       user.role !== 'merchant' && typeof item.shippingFee === 'number' && item.shippingFee > 0
         ? Math.round(item.shippingFee)
@@ -114,7 +121,7 @@ export default defineEventHandler(async (event) => {
       isExternalAgent: quote.isExternalAgent,
       settlementStatus: 'pending',
       status: 'created',
-      statusNote: 'تم تسجيل الطلب وإصدار رقم التتبع',
+      statusNote: item.statusNote?.trim() || 'تم تسجيل الطلب وإصدار رقم التتبع',
       pickupDate,
       expectedDeliveryDate,
       pickupSlot: item.pickupSlot || 'صباحي (9 ص - 1 م)',

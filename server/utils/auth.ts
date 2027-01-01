@@ -10,6 +10,7 @@ export interface SessionUser {
   phone: string
   role: UserRole
   companyName?: string
+  governorateId?: string
   permissions: string[]
 }
 

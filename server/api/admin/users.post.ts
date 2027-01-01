@@ -1,4 +1,4 @@
-import { applyCustomShippingFee } from '~/data/shipping'
+import { applyCustomShippingFee, applyMerchantShippingRates, type MerchantShippingRates } from '~/data/shipping'
 import { requireAuth, type UserRole } from '../../utils/auth'
 import { getMemoryDb } from '../../utils/store'
 import { getSupabaseAdmin } from '../../utils/supabase'
@@ -16,6 +16,7 @@ export default defineEventHandler(async (event) => {
     governorateId?: string
     balance?: number
     customShippingFee?: number | null
+    shippingRates?: Partial<MerchantShippingRates>
     permissions?: string[]
   }>(event)
 
@@ -32,7 +33,8 @@ export default defineEventHandler(async (event) => {
       : role === 'staff'
         ? ['shipments.view', 'shipments.update_status', 'shipments.assign_courier', 'scanner.use']
         : ['merchant.portal'])
-  const permissions = applyCustomShippingFee(basePermissions, body.customShippingFee)
+  const withSingleFee = applyCustomShippingFee(basePermissions, body.customShippingFee)
+  const permissions = applyMerchantShippingRates(withSingleFee, body.shippingRates)
 
   const supabase = getSupabaseAdmin()
   if (supabase) {

@@ -36,6 +36,7 @@ export default defineEventHandler(async (event) => {
       phone: data.phone,
       role: data.role as UserRole,
       companyName: data.company_name,
+      governorateId: data.governorate_id || 'alexandria',
       permissions: Array.isArray(data.permissions) ? data.permissions : [],
     }
   } else {
@@ -57,6 +58,7 @@ export default defineEventHandler(async (event) => {
       phone: found.phone,
       role: found.role,
       companyName: found.companyName,
+      governorateId: found.governorateId || 'alexandria',
       permissions: found.permissions,
     }
   }

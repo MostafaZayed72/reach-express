@@ -25,26 +25,40 @@ const form = reactive({
   password: '',
   role: 'merchant' as 'merchant' | 'staff' | 'super_admin',
   balance: 0,
-  customShippingFee: null as number | null,
+  shippingRates: {
+    alexandria: null as number | null,
+    cairoGiza: null as number | null,
+    delta: null as number | null,
+  },
 })
 
 const editingFeeUserId = ref<string | null>(null)
-const editingFeeValue = ref<number>(0)
+const editingRates = reactive({
+  alexandria: 0,
+  cairoGiza: 0,
+  delta: 0,
+})
 
 function startFeeEdit(u: any) {
   editingFeeUserId.value = u.id
-  editingFeeValue.value = Number(u.customShippingFee || 0)
+  editingRates.alexandria = Number(u.shippingRates?.alexandria || u.customShippingFee || 0)
+  editingRates.cairoGiza = Number(u.shippingRates?.cairoGiza || u.customShippingFee || 0)
+  editingRates.delta = Number(u.shippingRates?.delta || u.customShippingFee || 0)
 }
 
 async function saveCustomFee(u: any) {
-  const fee = editingFeeValue.value > 0 ? Number(editingFeeValue.value) : null
+  const shippingRates = {
+    alexandria: editingRates.alexandria > 0 ? Number(editingRates.alexandria) : null,
+    cairoGiza: editingRates.cairoGiza > 0 ? Number(editingRates.cairoGiza) : null,
+    delta: editingRates.delta > 0 ? Number(editingRates.delta) : null,
+  }
   await $fetch(`/api/admin/users/${u.id}`, {
     method: 'PATCH',
-    body: { customShippingFee: fee },
+    body: { shippingRates },
   })
-  u.customShippingFee = fee
+  u.shippingRates = shippingRates
   editingFeeUserId.value = null
-  toast.value = fee ? `تم تحديد سعر شحن خاص (${fee} ج.م) للتاجر ${u.companyName || u.fullName}` : 'تمت إعادة التاجر للتسعير الافتراضي حسب المحافظة'
+  toast.value = `تم تحديث أسعار الشحن الخاصة بالتاجر ${u.companyName || u.fullName} بنجاح`
   setTimeout(() => (toast.value = ''), 3000)
 }
 
@@ -70,7 +84,9 @@ async function createUser() {
   form.phone = ''
   form.password = ''
   form.balance = 0
-  form.customShippingFee = null
+  form.shippingRates.alexandria = null
+  form.shippingRates.cairoGiza = null
+  form.shippingRates.delta = null
   await loadUsers()
 }
 
@@ -117,7 +133,7 @@ async function changeRole(u: any, event: Event) {
             <th class="px-5 py-4">الاسم / الشركة</th>
             <th class="px-5 py-4">البريد والهاتف</th>
             <th class="px-5 py-4">الدور (Role)</th>
-            <th class="px-5 py-4">سعر الشحن الخاص</th>
+            <th class="px-5 py-4">أسعار الشحن الخاصة</th>
             <th class="px-5 py-4">الرصيد</th>
             <th class="px-5 py-4">الحالة</th>
           </tr>
@@ -145,26 +161,40 @@ async function changeRole(u: any, event: Event) {
             </td>
             <td class="px-5 py-4">
               <div v-if="u.role !== 'merchant'" class="text-xs font-bold text-slate-400">—</div>
-              <div v-else-if="editingFeeUserId === u.id" class="flex items-center gap-1.5">
-                <input
-                  v-model.number="editingFeeValue"
-                  type="number"
-                  min="0"
-                  dir="ltr"
-                  placeholder="0 = افتراضي"
-                  class="w-24 rounded-lg border border-blue-500 bg-white px-2 py-1 text-left text-xs font-extrabold dark:bg-navy-950 dark:text-white"
-                  @keyup.enter="saveCustomFee(u)"
-                />
-                <button type="button" class="rounded-lg bg-emerald-600 px-2 py-1 text-xs font-bold text-white" @click="saveCustomFee(u)">✓</button>
-                <button type="button" class="rounded-lg bg-slate-200 px-2 py-1 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200" @click="editingFeeUserId = null">✕</button>
+              <div v-else-if="editingFeeUserId === u.id" class="space-y-1.5">
+                <div class="grid grid-cols-3 gap-1.5">
+                  <div>
+                    <span class="block text-[10px] font-bold text-slate-500">إسكندرية</span>
+                    <input v-model.number="editingRates.alexandria" type="number" min="0" dir="ltr" class="w-full rounded-lg border border-blue-500 bg-white px-2 py-1 text-left text-xs font-extrabold dark:bg-navy-950 dark:text-white" />
+                  </div>
+                  <div>
+                    <span class="block text-[10px] font-bold text-slate-500">قاهرة/جيزة</span>
+                    <input v-model.number="editingRates.cairoGiza" type="number" min="0" dir="ltr" class="w-full rounded-lg border border-blue-500 bg-white px-2 py-1 text-left text-xs font-extrabold dark:bg-navy-950 dark:text-white" />
+                  </div>
+                  <div>
+                    <span class="block text-[10px] font-bold text-slate-500">الدلتا</span>
+                    <input v-model.number="editingRates.delta" type="number" min="0" dir="ltr" class="w-full rounded-lg border border-blue-500 bg-white px-2 py-1 text-left text-xs font-extrabold dark:bg-navy-950 dark:text-white" />
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" class="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white" @click="saveCustomFee(u)">حفظ ✓</button>
+                  <button type="button" class="rounded-lg bg-slate-200 px-2.5 py-1 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200" @click="editingFeeUserId = null">إلغاء</button>
+                </div>
               </div>
-              <div v-else class="flex items-center gap-1.5">
-                <span class="font-extrabold" :class="u.customShippingFee ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500'">
-                  {{ u.customShippingFee ? `${u.customShippingFee} ج.م` : 'افتراضي (حسب المحافظة)' }}
-                </span>
+              <div v-else class="flex items-center gap-2">
+                <div class="space-y-0.5 text-xs font-bold">
+                  <div v-if="!u.shippingRates?.alexandria && !u.shippingRates?.cairoGiza && !u.shippingRates?.delta" class="text-slate-500">
+                    {{ u.customShippingFee ? `${u.customShippingFee} ج.م (موحد)` : 'افتراضي (حسب المحافظة)' }}
+                  </div>
+                  <template v-else>
+                    <div class="text-blue-600 dark:text-blue-400">إسكندرية: {{ u.shippingRates.alexandria || 'افتراضي' }} ج.م</div>
+                    <div class="text-emerald-600 dark:text-emerald-400">القاهرة والجيزة: {{ u.shippingRates.cairoGiza || 'افتراضي' }} ج.م</div>
+                    <div class="text-orange-600 dark:text-orange-400">الدلتا: {{ u.shippingRates.delta || 'افتراضي' }} ج.م</div>
+                  </template>
+                </div>
                 <button
                   type="button"
-                  title="تعديل سعر الشحن الخاص بالتاجر"
+                  title="تعديل أسعار الشحن الخاصة بالتاجر"
                   class="rounded-md p-1 text-slate-400 hover:bg-orange-500/15 hover:text-orange-600"
                   @click="startFeeEdit(u)"
                 >
@@ -217,9 +247,23 @@ async function changeRole(u: any, event: Event) {
                 <option value="super_admin">أدمن رئيسي</option>
               </select>
             </div>
-            <div v-if="form.role === 'merchant'" class="grid grid-cols-2 gap-3">
-              <input v-model.number="form.balance" type="number" placeholder="رصيد افتتاحي (ج.م)" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-navy-950 dark:text-white" />
-              <input v-model.number="form.customShippingFee" type="number" min="0" placeholder="سعر شحن خاص (ج.م - اختياري)" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-navy-950 dark:text-white" />
+            <div v-if="form.role === 'merchant'" class="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-navy-950/60">
+              <input v-model.number="form.balance" type="number" placeholder="رصيد افتتاحي (ج.م)" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-navy-900 dark:text-white" />
+              <div class="text-xs font-extrabold text-slate-600 dark:text-slate-300">أسعار الشحن الخاصة بالتاجر (اختياري):</div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="mb-1 block text-[11px] font-bold text-slate-500">سعر الإسكندرية</label>
+                  <input v-model.number="form.shippingRates.alexandria" type="number" min="0" placeholder="ج.م" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-navy-900 dark:text-white" />
+                </div>
+                <div>
+                  <label class="mb-1 block text-[11px] font-bold text-slate-500">القاهرة والجيزة</label>
+                  <input v-model.number="form.shippingRates.cairoGiza" type="number" min="0" placeholder="ج.م" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-navy-900 dark:text-white" />
+                </div>
+                <div>
+                  <label class="mb-1 block text-[11px] font-bold text-slate-500">سعر الدلتا</label>
+                  <input v-model.number="form.shippingRates.delta" type="number" min="0" placeholder="ج.م" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-navy-900 dark:text-white" />
+                </div>
+              </div>
             </div>
             <button type="submit" class="w-full rounded-xl bg-orange-500 py-3 text-sm font-bold text-white hover:bg-orange-400">
               إنشاء وتفعيل الحساب

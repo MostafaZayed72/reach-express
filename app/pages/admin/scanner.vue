@@ -34,6 +34,7 @@ const scanStats = ref<{
 
 const currentPage = ref(1)
 const pageSize = ref(10)
+const sessionRejectedDuplicates = ref(0)
 
 const paginatedLogs = computed(() => {
   const start = (currentPage.value - 1) * pageSize.value
@@ -101,6 +102,7 @@ async function handleScan(codeOverride?: string) {
     const e = err as { statusCode?: number; data?: { statusMessage?: string; message?: string }; statusMessage?: string }
     const msg = e?.data?.statusMessage || e?.data?.message || e?.statusMessage || 'حدث خطأ أثناء المسح'
     const isDup = e?.statusCode === 409 || msg.includes('مسجلة بالفعل')
+    if (isDup) sessionRejectedDuplicates.value += 1
     lastResult.value = {
       ok: false,
       duplicate: isDup,
@@ -209,7 +211,7 @@ function exportExcelCsv() {
         class="mt-5 rounded-2xl border p-4 text-sm font-extrabold"
         :class="
           !lastResult.ok
-            ? 'border-rose-400 bg-rose-500/25 text-rose-100'
+            ? 'border-rose-500 bg-rose-600 text-white shadow-lg shadow-rose-600/30'
             : 'border-emerald-400 bg-emerald-500/25 text-emerald-100'
         "
       >
@@ -229,7 +231,7 @@ function exportExcelCsv() {
       </div>
       <div class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-navy-900/70">
         <div class="text-xs font-bold text-slate-500 dark:text-slate-400">حالات تكرار مرفوضة</div>
-        <div class="mt-2 text-3xl font-extrabold text-rose-600 dark:text-rose-400">{{ scanStats.duplicatesCaught }}</div>
+        <div class="mt-2 text-3xl font-extrabold text-rose-600 dark:text-rose-400">{{ scanStats.duplicatesCaught + sessionRejectedDuplicates }}</div>
       </div>
     </div>
 

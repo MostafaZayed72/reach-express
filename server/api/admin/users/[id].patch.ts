@@ -1,4 +1,4 @@
-import { applyCustomShippingFee, getCustomShippingFee } from '~/data/shipping'
+import { applyCustomShippingFee, applyMerchantShippingRates, getCustomShippingFee, getMerchantShippingRates, type MerchantShippingRates } from '~/data/shipping'
 import { requireAuth, type UserRole } from '../../../utils/auth'
 import { getMemoryDb } from '../../../utils/store'
 import { getSupabaseAdmin } from '../../../utils/supabase'
@@ -14,6 +14,7 @@ export default defineEventHandler(async (event) => {
     permissions?: string[]
     balance?: number
     customShippingFee?: number | null
+    shippingRates?: Partial<MerchantShippingRates>
   }>(event)
 
   const supabase = getSupabaseAdmin()
@@ -23,13 +24,19 @@ export default defineEventHandler(async (event) => {
     if (body.role) patch.role = body.role
     if (Array.isArray(body.permissions)) patch.permissions = body.permissions
     if (typeof body.balance === 'number') patch.balance = body.balance
-    if (body.customShippingFee !== undefined) {
+    if (body.customShippingFee !== undefined || body.shippingRates !== undefined) {
       let basePerms = Array.isArray(body.permissions) ? body.permissions : undefined
       if (!basePerms) {
         const { data: existing } = await supabase.from('profiles').select('permissions').eq('id', id).single()
         basePerms = Array.isArray(existing?.permissions) ? existing.permissions : []
       }
-      patch.permissions = applyCustomShippingFee(basePerms, body.customShippingFee)
+      if (body.customShippingFee !== undefined) {
+        basePerms = applyCustomShippingFee(basePerms, body.customShippingFee)
+      }
+      if (body.shippingRates !== undefined) {
+        basePerms = applyMerchantShippingRates(basePerms, body.shippingRates)
+      }
+      patch.permissions = basePerms
     }
 
     const { data, error } = await supabase
@@ -40,10 +47,12 @@ export default defineEventHandler(async (event) => {
       .single()
 
     if (error) throw createError({ statusCode: 400, statusMessage: error.message })
+    const perms = Array.isArray(data?.permissions) ? data.permissions : []
     return {
       user: {
         ...data,
-        customShippingFee: getCustomShippingFee(Array.isArray(data?.permissions) ? data.permissions : []),
+        customShippingFee: getCustomShippingFee(perms),
+        shippingRates: getMerchantShippingRates(perms),
       },
     }
   }
@@ -53,12 +62,13 @@ export default defineEventHandler(async (event) => {
   if (idx === -1) throw createError({ statusCode: 404, statusMessage: 'المستخدم غير موجود' })
 
   const target = db.users[idx]
-  const nextPerms =
-    body.customShippingFee !== undefined
-      ? applyCustomShippingFee(Array.isArray(body.permissions) ? body.permissions : target.permissions, body.customShippingFee)
-      : Array.isArray(body.permissions)
-        ? body.permissions
-        : target.permissions
+  let nextPerms = Array.isArray(body.permissions) ? body.permissions : target.permissions
+  if (body.customShippingFee !== undefined) {
+    nextPerms = applyCustomShippingFee(nextPerms, body.customShippingFee)
+  }
+  if (body.shippingRates !== undefined) {
+    nextPerms = applyMerchantShippingRates(nextPerms, body.shippingRates)
+  }
   db.users[idx] = {
     ...target,
     isActive: typeof body.isActive === 'boolean' ? body.isActive : target.isActive,
@@ -67,5 +77,11 @@ export default defineEventHandler(async (event) => {
     balance: typeof body.balance === 'number' ? body.balance : target.balance,
   }
   const { password: _pw, ...safeUser } = db.users[idx]
-  return { user: { ...safeUser, customShippingFee: getCustomShippingFee(nextPerms) } }
+  return {
+    user: {
+      ...safeUser,
+      customShippingFee: getCustomShippingFee(nextPerms),
+      shippingRates: getMerchantShippingRates(nextPerms),
+    },
+  }
 })

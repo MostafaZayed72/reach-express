@@ -5,6 +5,7 @@ export interface AuthUser {
   phone: string
   role: 'super_admin' | 'staff' | 'merchant'
   companyName?: string
+  governorateId?: string
   permissions: string[]
 }
 

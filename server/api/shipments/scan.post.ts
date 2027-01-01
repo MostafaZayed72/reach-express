@@ -181,13 +181,20 @@ export default defineEventHandler(async (event) => {
     }
 
     const isDuplicate = Boolean(shipment.is_packed) || Number(shipment.scan_count || 0) > 0
+    if (isDuplicate) {
+      throw createError({
+        statusCode: 409,
+        statusMessage: `هذه الشحنة مسجلة بالفعل (${trackingNumber}) — ممنوع تكرار الشحنة في الشيت`,
+      })
+    }
+
     const nextScanCount = Number(shipment.scan_count || 0) + 1
 
     await supabase.from('shipment_scans').insert({
       shipment_id: shipment.id,
       tracking_number: trackingNumber,
       scanned_by: user.fullName,
-      is_duplicate: isDuplicate,
+      is_duplicate: false,
       scan_date: todayStr,
     })
 
@@ -204,10 +211,8 @@ export default defineEventHandler(async (event) => {
       .eq('id', shipment.id)
 
     return {
-      duplicate: isDuplicate,
-      message: isDuplicate
-        ? `هذه الشحنة مسجلة بالفعل (${trackingNumber}) — إجمالي المسح: ${nextScanCount}`
-        : `تم تكويد وخروج الشحنة ${trackingNumber} بنجاح`,
+      duplicate: false,
+      message: `تم تكويد وخروج الشحنة ${trackingNumber} بنجاح`,
       shipment: {
         ...shipment,
         isPacked: true,
@@ -225,6 +230,13 @@ export default defineEventHandler(async (event) => {
 
   const current = db.shipments[idx]
   const isDuplicate = current.isPacked || current.scanCount > 0
+  if (isDuplicate) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: `هذه الشحنة مسجلة بالفعل (${trackingNumber}) — ممنوع تكرار الشحنة في الشيت`,
+    })
+  }
+
   const nextScanCount = (current.scanCount || 0) + 1
   const nextStatus = current.status === 'created' ? 'picked_up' : current.status
 
@@ -235,18 +247,16 @@ export default defineEventHandler(async (event) => {
     packedBy: current.packedBy || user.fullName,
     scanCount: nextScanCount,
     status: nextStatus,
-    history: isDuplicate
-      ? current.history
-      : [
-          ...current.history,
-          {
-            status: nextStatus,
-            title: 'تم المسح بالليزر (خروج من المخزن)',
-            location: 'الإسكندرية - محطة التكويد',
-            timestamp: nowStr,
-            note: `تم مسح البوليصة بواسطة ${user.fullName}`,
-          },
-        ],
+    history: [
+      ...current.history,
+      {
+        status: nextStatus,
+        title: 'تم المسح بالليزر (خروج من المخزن)',
+        location: 'الإسكندرية - محطة التكويد',
+        timestamp: nowStr,
+        note: `تم مسح البوليصة بواسطة ${user.fullName}`,
+      },
+    ],
   }
 
   db.shipments[idx] = updated
@@ -257,16 +267,14 @@ export default defineEventHandler(async (event) => {
     recipientName: updated.recipientName,
     senderName: updated.senderName,
     scannedBy: user.fullName,
-    isDuplicate,
+    isDuplicate: false,
     scanDate: todayStr,
     timestamp: nowStr,
   })
 
   return {
-    duplicate: isDuplicate,
-    message: isDuplicate
-      ? `هذه الشحنة مسجلة بالفعل (${trackingNumber}) — إجمالي المسح: ${nextScanCount}`
-      : `تم تكويد وخروج الشحنة ${trackingNumber} بنجاح`,
+    duplicate: false,
+    message: `تم تكويد وخروج الشحنة ${trackingNumber} بنجاح`,
     shipment: updated,
   }
 })
