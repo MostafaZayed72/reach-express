@@ -1,3 +1,4 @@
+import { getCustomShippingFee } from '~/data/shipping'
 import { requireAuth } from '../../utils/auth'
 import { getMemoryDb } from '../../utils/store'
 import { getSupabaseAdmin } from '../../utils/supabase'
@@ -27,6 +28,7 @@ export default defineEventHandler(async (event) => {
         balance: Number(u.balance || 0),
         isActive: Boolean(u.is_active),
         permissions: Array.isArray(u.permissions) ? u.permissions : [],
+        customShippingFee: getCustomShippingFee(Array.isArray(u.permissions) ? u.permissions : []),
         createdAt: String(u.created_at).slice(0, 10),
       })),
     }
@@ -34,6 +36,9 @@ export default defineEventHandler(async (event) => {
 
   const db = getMemoryDb()
   return {
-    users: db.users.map(({ password: _pw, ...rest }) => rest),
+    users: db.users.map(({ password: _pw, ...rest }) => ({
+      ...rest,
+      customShippingFee: getCustomShippingFee(rest.permissions),
+    })),
   }
 })

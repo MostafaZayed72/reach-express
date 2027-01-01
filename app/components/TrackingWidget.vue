@@ -157,33 +157,61 @@ function copyTrackingLink(code: string) {
         </div>
       </div>
 
-      <!-- Visual 6-Step Progress Bar -->
-      <div v-if="activeShipment.status !== 'returned'" class="my-8 overflow-x-auto pb-2">
-        <div class="grid min-w-[600px] grid-cols-6 gap-2">
+      <!-- Vertical 6-Step Tracking Path -->
+      <div v-if="activeShipment.status !== 'returned'" class="my-8">
+        <h3 class="mb-4 text-base font-bold text-slate-900 dark:text-white">مسار الشحنة</h3>
+        <div class="relative space-y-5 border-r-2 border-slate-200 pr-6 dark:border-slate-700">
           <div
             v-for="(stepKey, idx) in orderedSteps"
             :key="stepKey"
-            class="relative flex flex-col items-center text-center"
+            class="relative flex items-start justify-between gap-4 rounded-2xl border p-4 transition-all"
+            :class="
+              idx === (SHIPMENT_STATUS_META[activeShipment.status]?.stepIndex ?? 0)
+                ? 'border-orange-500/50 bg-orange-500/5 shadow-sm'
+                : idx < (SHIPMENT_STATUS_META[activeShipment.status]?.stepIndex ?? 0)
+                  ? 'border-emerald-500/30 bg-emerald-500/5'
+                  : 'border-slate-100 bg-slate-50/50 opacity-70 dark:border-slate-800 dark:bg-navy-950/40'
+            "
           >
-            <div
-              class="flex h-10 w-10 items-center justify-center rounded-full border-2 text-xs font-bold transition-all"
-              :class="
-                idx <= SHIPMENT_STATUS_META[activeShipment.status].stepIndex
-                  ? 'border-orange-500 bg-orange-500 text-white shadow-md shadow-orange-500/30'
-                  : 'border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-700 dark:bg-navy-950'
-              "
-            >
-              {{ idx <= SHIPMENT_STATUS_META[activeShipment.status].stepIndex ? '✓' : idx + 1 }}
-            </div>
             <span
-              class="mt-2 text-xs font-semibold"
+              class="absolute -right-[37px] top-4 flex h-7 w-7 items-center justify-center rounded-full border-2 text-xs font-extrabold transition-all"
               :class="
-                idx <= SHIPMENT_STATUS_META[activeShipment.status].stepIndex
-                  ? 'text-slate-900 dark:text-white'
-                  : 'text-slate-400'
+                idx === (SHIPMENT_STATUS_META[activeShipment.status]?.stepIndex ?? 0)
+                  ? 'border-orange-500 bg-orange-500 text-white ring-4 ring-orange-500/20'
+                  : idx < (SHIPMENT_STATUS_META[activeShipment.status]?.stepIndex ?? 0)
+                    ? 'border-emerald-500 bg-emerald-500 text-white'
+                    : 'border-slate-300 bg-white text-slate-400 dark:border-slate-700 dark:bg-navy-900'
               "
             >
-              {{ SHIPMENT_STATUS_META[stepKey].shortLabel }}
+              {{ idx <= (SHIPMENT_STATUS_META[activeShipment.status]?.stepIndex ?? 0) ? '✓' : idx + 1 }}
+            </span>
+
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-extrabold text-slate-900 dark:text-white">
+                {{ SHIPMENT_STATUS_META[stepKey].label }}
+              </div>
+              <p class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                {{ SHIPMENT_STATUS_META[stepKey].description }}
+              </p>
+            </div>
+
+            <span
+              class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold"
+              :class="
+                idx === (SHIPMENT_STATUS_META[activeShipment.status]?.stepIndex ?? 0)
+                  ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400'
+                  : idx < (SHIPMENT_STATUS_META[activeShipment.status]?.stepIndex ?? 0)
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                    : 'bg-slate-200/70 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+              "
+            >
+              {{
+                idx === (SHIPMENT_STATUS_META[activeShipment.status]?.stepIndex ?? 0)
+                  ? 'المرحلة الحالية'
+                  : idx < (SHIPMENT_STATUS_META[activeShipment.status]?.stepIndex ?? 0)
+                    ? 'مكتمل'
+                    : 'قادم'
+              }}
             </span>
           </div>
         </div>

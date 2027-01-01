@@ -1,3 +1,4 @@
+import { extractShipmentCategory } from '~/data/shipping'
 import { getSessionUser, requireAuth } from '../../utils/auth'
 import { getMemoryDb } from '../../utils/store'
 import { getSupabaseAdmin } from '../../utils/supabase'
@@ -53,6 +54,7 @@ function normalizeRow(s: Record<string, any>) {
     fromGovId: s.from_gov_id,
     toGovId: s.to_gov_id,
     address: s.address,
+    category: extractShipmentCategory(s.package_description),
     packageDescription: s.package_description,
     weightKg: Number(s.weight_kg || 1),
     serviceType: s.service_type,
@@ -113,18 +115,22 @@ export default defineEventHandler(async (event) => {
 
   const supabase = getSupabaseAdmin()
 
-  // Public single-shipment tracking lookup
+  // Public single-shipment tracking lookup (matches tracking_number OR external_waybill)
   if (tracking) {
     if (supabase) {
       const { data: s } = await supabase
         .from('shipments')
         .select('*, shipment_events(*)')
-        .eq('tracking_number', tracking)
-        .single()
+        .or(`tracking_number.eq.${tracking},external_waybill.eq.${tracking}`)
+        .maybeSingle()
       return { shipment: s ? normalizeRow(s) : null }
     }
     const db = getMemoryDb()
-    const found = db.shipments.find((s) => s.trackingNumber.toUpperCase() === tracking)
+    const found = db.shipments.find(
+      (s) =>
+        s.trackingNumber.toUpperCase() === tracking ||
+        (s.externalWaybill || '').toUpperCase() === tracking
+    )
     return { shipment: found || null }
   }
 
@@ -152,7 +158,7 @@ export default defineEventHandler(async (event) => {
     }
     if (searchFilter) {
       q = q.or(
-        `tracking_number.ilike.%${searchFilter}%,recipient_name.ilike.%${searchFilter}%,sender_name.ilike.%${searchFilter}%,recipient_phone.ilike.%${searchFilter}%`
+        `tracking_number.ilike.%${searchFilter}%,external_waybill.ilike.%${searchFilter}%,recipient_name.ilike.%${searchFilter}%,sender_name.ilike.%${searchFilter}%,recipient_phone.ilike.%${searchFilter}%`
       )
     }
     const { data, error } = await q

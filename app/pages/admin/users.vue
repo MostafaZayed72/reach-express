@@ -25,7 +25,28 @@ const form = reactive({
   password: '',
   role: 'merchant' as 'merchant' | 'staff' | 'super_admin',
   balance: 0,
+  customShippingFee: null as number | null,
 })
+
+const editingFeeUserId = ref<string | null>(null)
+const editingFeeValue = ref<number>(0)
+
+function startFeeEdit(u: any) {
+  editingFeeUserId.value = u.id
+  editingFeeValue.value = Number(u.customShippingFee || 0)
+}
+
+async function saveCustomFee(u: any) {
+  const fee = editingFeeValue.value > 0 ? Number(editingFeeValue.value) : null
+  await $fetch(`/api/admin/users/${u.id}`, {
+    method: 'PATCH',
+    body: { customShippingFee: fee },
+  })
+  u.customShippingFee = fee
+  editingFeeUserId.value = null
+  toast.value = fee ? `تم تحديد سعر شحن خاص (${fee} ج.م) للتاجر ${u.companyName || u.fullName}` : 'تمت إعادة التاجر للتسعير الافتراضي حسب المحافظة'
+  setTimeout(() => (toast.value = ''), 3000)
+}
 
 async function loadUsers() {
   const res = await $fetch<{ users: any[] }>('/api/admin/users')
@@ -49,6 +70,7 @@ async function createUser() {
   form.phone = ''
   form.password = ''
   form.balance = 0
+  form.customShippingFee = null
   await loadUsers()
 }
 
@@ -95,6 +117,7 @@ async function changeRole(u: any, event: Event) {
             <th class="px-5 py-4">الاسم / الشركة</th>
             <th class="px-5 py-4">البريد والهاتف</th>
             <th class="px-5 py-4">الدور (Role)</th>
+            <th class="px-5 py-4">سعر الشحن الخاص</th>
             <th class="px-5 py-4">الرصيد</th>
             <th class="px-5 py-4">الحالة</th>
           </tr>
@@ -119,6 +142,35 @@ async function changeRole(u: any, event: Event) {
                 <option value="staff">موظف تشغيل (Staff)</option>
                 <option value="super_admin">أدمن رئيسي (Super Admin)</option>
               </select>
+            </td>
+            <td class="px-5 py-4">
+              <div v-if="u.role !== 'merchant'" class="text-xs font-bold text-slate-400">—</div>
+              <div v-else-if="editingFeeUserId === u.id" class="flex items-center gap-1.5">
+                <input
+                  v-model.number="editingFeeValue"
+                  type="number"
+                  min="0"
+                  dir="ltr"
+                  placeholder="0 = افتراضي"
+                  class="w-24 rounded-lg border border-blue-500 bg-white px-2 py-1 text-left text-xs font-extrabold dark:bg-navy-950 dark:text-white"
+                  @keyup.enter="saveCustomFee(u)"
+                />
+                <button type="button" class="rounded-lg bg-emerald-600 px-2 py-1 text-xs font-bold text-white" @click="saveCustomFee(u)">✓</button>
+                <button type="button" class="rounded-lg bg-slate-200 px-2 py-1 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200" @click="editingFeeUserId = null">✕</button>
+              </div>
+              <div v-else class="flex items-center gap-1.5">
+                <span class="font-extrabold" :class="u.customShippingFee ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500'">
+                  {{ u.customShippingFee ? `${u.customShippingFee} ج.م` : 'افتراضي (حسب المحافظة)' }}
+                </span>
+                <button
+                  type="button"
+                  title="تعديل سعر الشحن الخاص بالتاجر"
+                  class="rounded-md p-1 text-slate-400 hover:bg-orange-500/15 hover:text-orange-600"
+                  @click="startFeeEdit(u)"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+              </div>
             </td>
             <td class="px-5 py-4 text-base font-extrabold text-emerald-600 dark:text-emerald-400">
               {{ u.role === 'merchant' ? `${u.balance} ج.م` : '—' }}
@@ -165,7 +217,10 @@ async function changeRole(u: any, event: Event) {
                 <option value="super_admin">أدمن رئيسي</option>
               </select>
             </div>
-            <input v-if="form.role === 'merchant'" v-model.number="form.balance" type="number" placeholder="رصيد افتتاحي (ج.م)" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-navy-950 dark:text-white" />
+            <div v-if="form.role === 'merchant'" class="grid grid-cols-2 gap-3">
+              <input v-model.number="form.balance" type="number" placeholder="رصيد افتتاحي (ج.م)" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-navy-950 dark:text-white" />
+              <input v-model.number="form.customShippingFee" type="number" min="0" placeholder="سعر شحن خاص (ج.م - اختياري)" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-navy-950 dark:text-white" />
+            </div>
             <button type="submit" class="w-full rounded-xl bg-orange-500 py-3 text-sm font-bold text-white hover:bg-orange-400">
               إنشاء وتفعيل الحساب
             </button>

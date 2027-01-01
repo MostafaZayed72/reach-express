@@ -1,3 +1,4 @@
+import { applyCustomShippingFee, getCustomShippingFee } from '~/data/shipping'
 import { requireAuth, type UserRole } from '../../../utils/auth'
 import { getMemoryDb } from '../../../utils/store'
 import { getSupabaseAdmin } from '../../../utils/supabase'
@@ -12,6 +13,7 @@ export default defineEventHandler(async (event) => {
     role?: UserRole
     permissions?: string[]
     balance?: number
+    customShippingFee?: number | null
   }>(event)
 
   const supabase = getSupabaseAdmin()
@@ -21,6 +23,14 @@ export default defineEventHandler(async (event) => {
     if (body.role) patch.role = body.role
     if (Array.isArray(body.permissions)) patch.permissions = body.permissions
     if (typeof body.balance === 'number') patch.balance = body.balance
+    if (body.customShippingFee !== undefined) {
+      let basePerms = Array.isArray(body.permissions) ? body.permissions : undefined
+      if (!basePerms) {
+        const { data: existing } = await supabase.from('profiles').select('permissions').eq('id', id).single()
+        basePerms = Array.isArray(existing?.permissions) ? existing.permissions : []
+      }
+      patch.permissions = applyCustomShippingFee(basePerms, body.customShippingFee)
+    }
 
     const { data, error } = await supabase
       .from('profiles')
@@ -30,7 +40,12 @@ export default defineEventHandler(async (event) => {
       .single()
 
     if (error) throw createError({ statusCode: 400, statusMessage: error.message })
-    return { user: data }
+    return {
+      user: {
+        ...data,
+        customShippingFee: getCustomShippingFee(Array.isArray(data?.permissions) ? data.permissions : []),
+      },
+    }
   }
 
   const db = getMemoryDb()
@@ -38,13 +53,19 @@ export default defineEventHandler(async (event) => {
   if (idx === -1) throw createError({ statusCode: 404, statusMessage: 'المستخدم غير موجود' })
 
   const target = db.users[idx]
+  const nextPerms =
+    body.customShippingFee !== undefined
+      ? applyCustomShippingFee(Array.isArray(body.permissions) ? body.permissions : target.permissions, body.customShippingFee)
+      : Array.isArray(body.permissions)
+        ? body.permissions
+        : target.permissions
   db.users[idx] = {
     ...target,
     isActive: typeof body.isActive === 'boolean' ? body.isActive : target.isActive,
     role: body.role || target.role,
-    permissions: Array.isArray(body.permissions) ? body.permissions : target.permissions,
+    permissions: nextPerms,
     balance: typeof body.balance === 'number' ? body.balance : target.balance,
   }
   const { password: _pw, ...safeUser } = db.users[idx]
-  return { user: safeUser }
+  return { user: { ...safeUser, customShippingFee: getCustomShippingFee(nextPerms) } }
 })

@@ -10,6 +10,58 @@ export type ShipmentStatus =
 
 export type ServiceType = 'standard' | 'express' | 'fragile' | 'b2b'
 
+export const SHIPMENT_CATEGORIES = [
+  'ملابس',
+  'أدوات منزلية',
+  'إلكترونيات',
+  'أحذية وحقائب',
+  'مستحضرات تجميل',
+  'مستلزمات أطفال',
+  'كتب وهدايا',
+  'أخرى',
+] as const
+
+export type ShipmentCategory = (typeof SHIPMENT_CATEGORIES)[number]
+
+export function formatPackageWithCategory(category?: string, description?: string): string {
+  const cleanDesc = (description || 'طرد تجاري').trim()
+  const cleanCat = (category || '').trim()
+  if (!cleanCat) return cleanDesc
+  if (cleanDesc.startsWith(`[${cleanCat}]`)) return cleanDesc
+  return `[${cleanCat}] ${cleanDesc.replace(/^\[[^\]]+\]\s*/, '')}`
+}
+
+export function extractShipmentCategory(description?: string): string {
+  const text = (description || '').trim()
+  const bracketMatch = text.match(/^\[([^\]]+)\]/)
+  if (bracketMatch?.[1]) return bracketMatch[1].trim()
+  const lower = text.toLowerCase()
+  if (/ملابس|فستان|تيشيرت|بنطلون|جاكيت|عباية|قميص|طرح|أزياء|fashion|clothes/.test(lower)) return 'ملابس'
+  if (/منزل|مطبخ|أدوات|حلة|كوباية|طقم|مفروشات|ستائر|home/.test(lower)) return 'أدوات منزلية'
+  if (/موبايل|سماعة|شاحن|لابتوب|إلكترون|شاشة|ساعة|electronic/.test(lower)) return 'إلكترونيات'
+  if (/حذاء|شنطة|حقيبة|كوتشي|أحذية|حقائب|shoes|bag/.test(lower)) return 'أحذية وحقائب'
+  if (/ميكب|برفان|تجميل|عطر|كريم|سيروم|beauty|cosmetic/.test(lower)) return 'مستحضرات تجميل'
+  if (/أطفال|لعبة|بيبي|رضاعة|kids|baby/.test(lower)) return 'مستلزمات أطفال'
+  if (/كتاب|كتب|هدية|هدايا|book|gift/.test(lower)) return 'كتب وهدايا'
+  return 'أخرى'
+}
+
+export function getCustomShippingFee(permissions?: string[]): number | null {
+  if (!Array.isArray(permissions)) return null
+  const tag = permissions.find((p) => typeof p === 'string' && p.startsWith('shipping_fee:'))
+  if (!tag) return null
+  const val = Number(tag.split(':')[1])
+  return Number.isFinite(val) && val > 0 ? val : null
+}
+
+export function applyCustomShippingFee(permissions: string[] = [], fee: number | null | undefined): string[] {
+  const cleaned = permissions.filter((p) => typeof p === 'string' && !p.startsWith('shipping_fee:'))
+  if (typeof fee === 'number' && Number.isFinite(fee) && fee > 0) {
+    cleaned.push(`shipping_fee:${Math.round(fee)}`)
+  }
+  return cleaned
+}
+
 export type SettlementStatus = 'pending' | 'settled'
 
 export interface Governorate {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EGYPT_GOVERNORATES, SERVICE_TYPES, SHIPMENT_STATUS_META, type ServiceType, type ShipmentStatus } from '~/data/shipping'
+import { EGYPT_GOVERNORATES, SERVICE_TYPES, SHIPMENT_CATEGORIES, SHIPMENT_STATUS_META, extractShipmentCategory, type ServiceType, type ShipmentStatus } from '~/data/shipping'
 import { useAuth } from '~/composables/useAuth'
 import { useRealtimeShipments } from '~/composables/useRealtimeShipments'
 import type { PeriodOption } from '~/components/DateRangeFilter.vue'
@@ -13,13 +13,21 @@ const shipments = ref<any[]>([])
 const period = ref<PeriodOption>('all')
 const fromDate = ref('2026-12-01')
 const toDate = ref('2026-12-31')
+const categoryFilter = ref('all')
 const currentPage = ref(1)
 const pageSize = ref(10)
 const showCreateModal = ref(false)
 
+const filteredShipments = computed(() => {
+  if (categoryFilter.value === 'all') return shipments.value
+  return shipments.value.filter(
+    (s) => (s.category || extractShipmentCategory(s.packageDescription || s.package_description)) === categoryFilter.value
+  )
+})
+
 const paginatedShipments = computed(() => {
   const start = (currentPage.value - 1) * pageSize.value
-  return shipments.value.slice(start, start + pageSize.value)
+  return filteredShipments.value.slice(start, start + pageSize.value)
 })
 const waybillShipment = ref<any | null>(null)
 const toast = ref('')
@@ -29,6 +37,7 @@ const form = reactive({
   recipientPhone: '',
   toGovId: 'cairo',
   address: '',
+  category: 'ملابس',
   packageDescription: '',
   weightKg: 2,
   serviceType: 'standard' as ServiceType,
@@ -112,12 +121,30 @@ async function handleCsvUpload(event: Event) {
 function getGovName(id: string) {
   return EGYPT_GOVERNORATES.find((g) => g.id === id)?.name || id
 }
+
+function exportSpeedafExcel() {
+  const ok = exportShipmentsToSpeedafExcel(filteredShipments.value, 'merchant-speedaf-orders')
+  if (!ok) {
+    toast.value = 'لا توجد شحنات مطابقة للتصدير'
+    setTimeout(() => (toast.value = ''), 3000)
+    return
+  }
+  toast.value = `تم تصدير ${filteredShipments.value.length} شحنة لشيت سبيداف بنجاح`
+  setTimeout(() => (toast.value = ''), 3500)
+}
 </script>
 
 <template>
   <DashboardShell mode="merchant" title="شحناتي وبوالص الـ QR Code" subtitle="متابعة حالة الشحنات، بيانات المندوب، وطباعة البوالص">
     <template #actions>
       <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          class="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-500"
+          @click="exportSpeedafExcel"
+        >
+          تصدير شيت Speedaf (Excel)
+        </button>
         <label class="cursor-pointer rounded-xl border border-blue-500/40 bg-blue-500/10 px-4 py-2.5 text-sm font-bold text-blue-700 hover:bg-blue-500/20 dark:text-blue-300">
           <span>رفع شيت CSV</span>
           <input type="file" accept=".csv" class="hidden" @change="handleCsvUpload" />
@@ -136,11 +163,24 @@ function getGovName(id: string) {
       {{ toast }}
     </div>
 
-    <DateRangeFilter
-      v-model:period="period"
-      v-model:from-date="fromDate"
-      v-model:to-date="toDate"
-    />
+    <div class="space-y-3">
+      <DateRangeFilter
+        v-model:period="period"
+        v-model:from-date="fromDate"
+        v-model:to-date="toDate"
+      />
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-navy-900/70">
+        <span class="text-xs font-extrabold text-slate-600 dark:text-slate-300">تصفية حسب قسم / نوع الشحنة:</span>
+        <select
+          v-model="categoryFilter"
+          class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-bold dark:border-slate-700 dark:bg-navy-950 dark:text-white"
+          @change="currentPage = 1"
+        >
+          <option value="all">جميع التصنيفات</option>
+          <option v-for="cat in SHIPMENT_CATEGORIES" :key="cat" :value="cat">{{ cat }}</option>
+        </select>
+      </div>
+    </div>
 
     <!-- Mobile Cards View (< md) -->
     <div class="mt-4 space-y-3 md:hidden">
@@ -199,6 +239,9 @@ function getGovName(id: string) {
                   {{ s.trackingNumber || s.tracking_number }}
                 </span>
                 <div class="text-[11px] text-slate-400">{{ s.pickupDate || s.pickup_date }}</div>
+                <span class="mt-1 inline-block rounded-full bg-orange-500/10 px-2 py-0.5 text-[10px] font-extrabold text-orange-700 dark:text-orange-300">
+                  {{ s.category || extractShipmentCategory(s.packageDescription || s.package_description) }}
+                </span>
               </td>
               <td class="px-5 py-4">
                 <div class="font-bold text-slate-900 dark:text-white">{{ s.recipientName || s.recipient_name }}</div>
@@ -261,7 +304,7 @@ function getGovName(id: string) {
         <PaginationBar
           v-model:current-page="currentPage"
           v-model:page-size="pageSize"
-          :total-items="shipments.length"
+          :total-items="filteredShipments.length"
         />
       </div>
 
@@ -285,6 +328,9 @@ function getGovName(id: string) {
             </div>
             <select v-model="form.serviceType" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-navy-950 dark:text-white">
               <option v-for="srv in SERVICE_TYPES" :key="srv.id" :value="srv.id">{{ srv.label }}</option>
+            </select>
+            <select v-model="form.category" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-bold dark:border-slate-700 dark:bg-navy-950 dark:text-white">
+              <option v-for="cat in SHIPMENT_CATEGORIES" :key="cat" :value="cat">تصنيف الشحنة: {{ cat }}</option>
             </select>
             <input v-model="form.packageDescription" type="text" placeholder="وصف المحتويات" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-navy-950 dark:text-white" />
             <button type="submit" class="w-full rounded-xl bg-orange-500 py-3 text-sm font-bold text-white hover:bg-orange-400">

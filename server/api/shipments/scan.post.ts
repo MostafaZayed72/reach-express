@@ -34,7 +34,7 @@ export default defineEventHandler(async (event) => {
       const { data: existing } = await supabase
         .from('shipments')
         .select('id, tracking_number, created_at')
-        .eq('tracking_number', trackingNumber)
+        .or(`tracking_number.eq.${trackingNumber},external_waybill.eq.${trackingNumber}`)
         .maybeSingle()
 
       if (existing) {
@@ -173,8 +173,8 @@ export default defineEventHandler(async (event) => {
     const { data: shipment, error } = await supabase
       .from('shipments')
       .select('*')
-      .eq('tracking_number', trackingNumber)
-      .single()
+      .or(`tracking_number.eq.${trackingNumber},external_waybill.eq.${trackingNumber}`)
+      .maybeSingle()
 
     if (error || !shipment) {
       throw createError({ statusCode: 404, statusMessage: `لا توجد شحنة مسجلة بالكود ${trackingNumber}` })

@@ -16,14 +16,14 @@ const mobileOpen = ref(false)
 const adminLinks = computed(() => {
   const base = [
     { label: 'الشحنات والمندوبين', to: '/admin/shipments', icon: 'truck' },
+    { label: 'تتبع شحنة', to: '/admin/track', icon: 'link' },
     { label: 'ماسح QR الليزر', to: '/admin/scanner', icon: 'qr' },
     { label: 'مواد التغليف', to: '/admin/packaging', icon: 'box' },
     { label: 'الحسابات والتقارير', to: '/admin/finance', icon: 'chart' },
-    { label: 'الربط الخارجي', to: '/admin/integrations', icon: 'link' },
     { label: 'التقويم', to: '/calendar', icon: 'calendar' },
   ]
   if (user.value?.role === 'super_admin') {
-    base.splice(3, 0, { label: 'التجار والصلاحيات', to: '/admin/users', icon: 'users' })
+    base.splice(4, 0, { label: 'التجار والصلاحيات', to: '/admin/users', icon: 'users' })
   }
   return base
 })
@@ -32,7 +32,7 @@ const merchantLinks = [
   { label: 'لوحة التاجر والتقارير', to: '/merchant/dashboard', icon: 'chart' },
   { label: 'الشحنات وبوالص QR', to: '/merchant/shipments', icon: 'truck' },
   { label: 'الرصيد ومواد التغليف', to: '/merchant/wallet', icon: 'box' },
-  { label: 'تتبع شحنة', to: '/track', icon: 'link' },
+  { label: 'تتبع شحنة', to: '/merchant/track', icon: 'link' },
 ]
 
 const navItems = computed(() => (props.mode === 'admin' ? adminLinks.value : merchantLinks))

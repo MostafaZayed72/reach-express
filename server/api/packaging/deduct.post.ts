@@ -6,13 +6,15 @@ export default defineEventHandler(async (event) => {
   const user = requireAuth(event, ['super_admin', 'staff'])
   const body = await readBody<{
     merchantId?: string
+    senderName?: string
+    trackingNumber?: string
     materialId?: string
     quantity?: number
     note?: string
   }>(event)
 
   const qty = Math.max(1, Number(body?.quantity || 1))
-  if (!body?.merchantId || !body?.materialId) {
+  if ((!body?.merchantId && !body?.senderName) || !body?.materialId) {
     throw createError({ statusCode: 400, statusMessage: 'يرجى اختيار التاجر ومادة التغليف' })
   }
 
@@ -23,7 +25,22 @@ export default defineEventHandler(async (event) => {
   const supabase = getSupabaseAdmin()
   if (supabase) {
     const { data: mat } = await supabase.from('packaging_materials').select('*').eq('id', body.materialId).single()
-    const { data: merch } = await supabase.from('profiles').select('*').eq('id', body.merchantId).single()
+    let merch: any = null
+    if (body.merchantId) {
+      const { data } = await supabase.from('profiles').select('*').eq('id', body.merchantId).maybeSingle()
+      merch = data
+    }
+    if (!merch && body.senderName) {
+      const cleanSender = body.senderName.replace(/^RE-/i, '').trim()
+      const { data } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('role', 'merchant')
+        .or(`company_name.ilike.%${cleanSender}%,full_name.ilike.%${cleanSender}%`)
+        .limit(1)
+        .maybeSingle()
+      merch = data
+    }
     if (!mat || !merch) {
       throw createError({ statusCode: 404, statusMessage: 'التاجر أو مادة التغليف غير موجودة' })
     }
@@ -37,6 +54,15 @@ export default defineEventHandler(async (event) => {
       .update({ stock_qty: Math.max(0, Number(mat.stock_qty) - qty) })
       .eq('id', mat.id)
 
+    const defaultNote = body.trackingNumber
+      ? `تغليف شحنة ${body.trackingNumber}: ${qty} × ${mat.name}`
+      : `خصم ${qty} × ${mat.name}`
+    const finalNote = body.note?.trim()
+      ? body.trackingNumber
+        ? `[${body.trackingNumber}] ${body.note.trim()}`
+        : body.note.trim()
+      : defaultNote
+
     const { data: ded, error } = await supabase
       .from('packaging_deductions')
       .insert({
@@ -46,7 +72,7 @@ export default defineEventHandler(async (event) => {
         quantity: qty,
         unit_price: mat.unit_price,
         total_cost: totalCost,
-        note: body.note?.trim() || `خصم ${qty} × ${mat.name}`,
+        note: finalNote,
         created_by: user.fullName,
       })
       .select('*')
